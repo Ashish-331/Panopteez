@@ -5,6 +5,12 @@
 #include <vector>
 #include <iostream>
 #include <unistd.h>
+#include <cstdlib> // needed for getenv, in case it's not already included
+
+std::string getCollectorUrl() {
+    const char* url = std::getenv("COLLECTOR_URL");
+    return url ? std::string(url) : "http://localhost:3000/metrics";
+}
 
 // --- straight from Trackit, unchanged ---
 std::vector<std::vector<long long>> cpu()
@@ -64,20 +70,28 @@ void systemusage(std::vector<std::string>& mem)
 }
 
 // --- networking, unchanged from earlier ---
-std::string buildJson(float cpuPercent, float memUsedMB) {
-    return "{\"host\":\"trackit-agent\",\"cpu\":" + std::to_string(cpuPercent) +
-           ",\"mem\":" + std::to_string(memUsedMB) + "}";
+std::string getEnvOr(const char* key, const std::string& fallback) {
+    const char* val = std::getenv(key);
+    return val ? std::string(val) : fallback;
+}
+
+std::string buildJson(const std::string& hostName, float cpu, float mem) {
+    return "{\"host\":\"" + hostName + "\",\"cpu\":" + std::to_string(cpu) +
+           ",\"mem\":" + std::to_string(mem) + "}";
 }
 
 void sendMetrics(const std::string& jsonBody) {
     CURL* curl = curl_easy_init();
     if (!curl) { std::cerr << "curl init failed\n"; return; }
 
-    curl_easy_setopt(curl, CURLOPT_URL, "http://localhost:3000/metrics");
+    std::string url = getEnvOr("COLLECTOR_URL", "http://localhost:3000/metrics");
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_POSTFIELDS, jsonBody.c_str());
 
     struct curl_slist* headers = NULL;
     headers = curl_slist_append(headers, "Content-Type: application/json");
+    std::string authHeader = "x-agent-key: " + getEnvOr("AGENT_KEY", "dev-secret-key");
+    headers = curl_slist_append(headers, authHeader.c_str());
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
 
     CURLcode res = curl_easy_perform(curl);
@@ -91,12 +105,12 @@ void sendMetrics(const std::string& jsonBody) {
 }
 
 int main() {
+    std::string agentName = getEnvOr("AGENT_NAME", "trackit-agent");
     std::vector<std::vector<long long>> prev;
 
     while (true) {
         auto curr = cpu();
         float cpu_usage = 0.0f;
-
         if (!prev.empty()) {
             long long da = curr[0][0] - prev[0][0];
             long long dt = curr[0][1] - prev[0][1];
@@ -110,8 +124,7 @@ int main() {
         float avlGB = std::stof(mem[1]);
         float memUsedMB = (totalGB - avlGB) * 1024.0f;
 
-        sendMetrics(buildJson(cpu_usage * 100.0f, memUsedMB));
+        sendMetrics(buildJson(agentName, cpu_usage * 100.0f, memUsedMB));
         sleep(2);
     }
-    return 0;
 }

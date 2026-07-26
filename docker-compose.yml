@@ -1,0 +1,26 @@
+services:
+  spine:
+    build: ./spine
+    ports:
+      - "3000:3000"
+
+  brain1:
+    build: ./brain
+    environment:
+      - COLLECTOR_URL=http://spine:3000/metrics
+      - AGENT_KEY=dev-secret-key
+      - AGENT_NAME=brain1
+
+  brain2:
+    build: ./brain
+    environment:
+      - COLLECTOR_URL=http://spine:3000/metrics
+      - AGENT_KEY=dev-secret-key
+      - AGENT_NAME=brain2
+
+  brain3:
+    build: ./brain
+    environment:
+      - COLLECTOR_URL=http://spine:3000/metrics
+      - AGENT_KEY=dev-secret-key
+      - AGENT_NAME=brain3
