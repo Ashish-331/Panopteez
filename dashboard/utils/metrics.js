@@ -2,8 +2,26 @@ import { hostHistory } from "@/utils/host";
 import { formatMemory } from "@/utils/time";
 
 export const METRIC_OPTIONS = [
-  { id: "cpu", label: "CPU Usage", field: "cpu", unit: "%", threshold: 90, format: (v) => `${v.toFixed(1)}%` },
-  { id: "mem", label: "Memory Usage", field: "mem", unit: "", threshold: null, format: (v) => formatMemory(v) },
+  {
+    id: "cpu",
+    label: "CPU Usage",
+    field: "cpu",
+    unit: "%",
+    threshold: 80,
+    color: "#2563eb",
+    gradientId: "metricsCpuGradient",
+    format: (v) => `${v.toFixed(1)}%`,
+  },
+  {
+    id: "mem",
+    label: "Memory Usage",
+    field: "mem",
+    unit: "",
+    threshold: null,
+    color: "#f97316",
+    gradientId: "metricsMemGradient",
+    format: (v) => formatMemory(v),
+  },
 ];
 
 export const TIME_WINDOWS = [
@@ -23,13 +41,24 @@ export const SAMPLE_INTERVALS = [
 
 const CHART_WIDTH = 1000;
 const CHART_HEIGHT = 400;
-const CHART_PAD = { top: 40, bottom: 60, left: 0, right: 0 };
+const CHART_PAD = { top: 48, bottom: 64, left: 56, right: 24 };
+const MAX_CHART_POINTS = 80;
 
 function percentile(values, p) {
   if (!values.length) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   const index = Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length));
   return sorted[index];
+}
+
+function downsample(samples, maxPoints = MAX_CHART_POINTS) {
+  if (samples.length <= maxPoints) return samples;
+  const result = [];
+  const step = (samples.length - 1) / (maxPoints - 1);
+  for (let i = 0; i < maxPoints; i += 1) {
+    result.push(samples[Math.round(i * step)]);
+  }
+  return result;
 }
 
 function aggregateBuckets(samples, field, bucketCount = 40, mode = "avg") {
@@ -58,43 +87,149 @@ function aggregateBuckets(samples, field, bucketCount = 40, mode = "avg") {
     });
 }
 
+function seriesFromSamples(samples, metric, aggregation) {
+  const field = metric.field;
+  if (samples.length >= 4 && aggregation === "max") {
+    return aggregateBuckets(samples, field, 40, "max");
+  }
+  if (samples.length >= 8 && aggregation === "avg") {
+    const bucketed = aggregateBuckets(samples, field, Math.min(40, samples.length), "avg");
+    if (bucketed.length >= 2) return bucketed;
+  }
+  return downsample(samples).map((sample) => ({
+    timestamp: sample.timestamp,
+    value: sample[field],
+    [field]: sample[field],
+  }));
+}
+
+const MEM_NICE_STEPS = [128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
+
+function niceMemCeil(value) {
+  if (value <= 0) return 512;
+  for (const step of MEM_NICE_STEPS) {
+    if (value <= step) return step;
+  }
+  return Math.ceil(value / 1024) * 1024;
+}
+
+function niceMemFloor(value) {
+  if (value <= 0) return 0;
+  for (let i = MEM_NICE_STEPS.length - 1; i >= 0; i -= 1) {
+    if (value >= MEM_NICE_STEPS[i]) return MEM_NICE_STEPS[i];
+  }
+  return 0;
+}
+
+export function memoryValueDomain(values, options = {}) {
+  if (!values.length) {
+    return { min: 0, max: 1024 };
+  }
+
+  const dataMin = Math.min(...values);
+  const dataMax = Math.max(...values);
+  const historyPeak = Math.max(options.historyPeak ?? dataMax, dataMax, 1);
+  const minSpan = Math.max(historyPeak * 0.12, 256);
+  const span = dataMax - dataMin;
+
+  let minY;
+  let maxY;
+
+  if (span < minSpan) {
+    const mid = (dataMin + dataMax) / 2;
+    minY = Math.max(0, mid - minSpan / 2);
+    maxY = mid + minSpan / 2;
+  } else {
+    const pad = span * 0.08;
+    minY = Math.max(0, dataMin - pad);
+    maxY = dataMax + pad;
+  }
+
+  minY = minY <= 128 ? 0 : niceMemFloor(minY);
+  maxY = niceMemCeil(maxY);
+
+  if (maxY <= minY) {
+    maxY = niceMemCeil(minY + minSpan);
+  }
+
+  return { min: minY, max: maxY };
+}
+
+function domainForMetric(values, metric, options = {}) {
+  if (metric.id === "cpu") {
+    return { min: 0, max: 100 };
+  }
+  return memoryValueDomain(values, { historyPeak: options.memPeak });
+}
+
 export function filterHostSamples(history, hostName, windowMs) {
   const cutoff = Date.now() - windowMs;
   return hostHistory(history, hostName).filter((sample) => sample.timestamp >= cutoff);
 }
 
-export function prepareChartData(samples, metric, aggregation = "avg") {
+export function prepareChartData(samples, metric, aggregation = "avg", options = {}) {
   const field = metric.field;
-  const bucketed = aggregateBuckets(samples, field, 40, aggregation === "max" ? "max" : "avg");
-  const data = bucketed.length >= 2 ? bucketed : samples;
+  const series = seriesFromSamples(samples, metric, aggregation);
 
-  if (!data.length) {
-    return { points: [], path: "", areaPath: "", maxY: metric.id === "cpu" ? 100 : 1, thresholdY: null };
+  if (series.length < 2) {
+    return {
+      points: [],
+      linePath: "",
+      areaPath: "",
+      minY: 0,
+      maxY: metric.id === "cpu" ? 100 : 1,
+      thresholdY: null,
+      thresholdLabel: null,
+      gridLines: [],
+    };
   }
 
-  const values = data.map((d) => d.value ?? d[field]);
-  const maxY =
-    metric.id === "cpu" ? Math.max(100, ...values, 1) : Math.max(...values, 1);
-  const innerH = CHART_HEIGHT - CHART_PAD.top - CHART_PAD.bottom;
+  const values = series.map((d) => d.value ?? d[field]);
+  const { min: minY, max: maxY } = domainForMetric(values, metric, options);
+  const plotW = CHART_WIDTH - CHART_PAD.left - CHART_PAD.right;
+  const plotH = CHART_HEIGHT - CHART_PAD.top - CHART_PAD.bottom;
+  const valueSpan = Math.max(maxY - minY, 1);
 
-  const points = data.map((entry, index) => {
+  const points = series.map((entry, index) => {
     const value = entry.value ?? entry[field];
-    const x = data.length === 1 ? CHART_WIDTH / 2 : (index / (data.length - 1)) * CHART_WIDTH;
-    const y = CHART_PAD.top + innerH - (value / maxY) * innerH;
+    const x = CHART_PAD.left + (index / (series.length - 1)) * plotW;
+    const y = CHART_PAD.top + plotH - ((value - minY) / valueSpan) * plotH;
     return { x, y, value, timestamp: entry.timestamp };
   });
 
-  const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-  const areaPath = points.length
-    ? `${path} L${CHART_WIDTH},${CHART_HEIGHT} L0,${CHART_HEIGHT} Z`
-    : "";
+  const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const baseline = CHART_PAD.top + plotH;
+  const areaPath = `${linePath} L${points.at(-1).x.toFixed(1)},${baseline} L${points[0].x.toFixed(1)},${baseline} Z`;
 
-  const thresholdY =
-    metric.threshold && maxY > 0
-      ? CHART_PAD.top + innerH - (metric.threshold / maxY) * innerH
-      : null;
+  let thresholdY = null;
+  let thresholdLabel = null;
+  if (metric.id === "cpu" && metric.threshold) {
+    thresholdY = CHART_PAD.top + plotH - ((metric.threshold - minY) / valueSpan) * plotH;
+    thresholdLabel = `${metric.threshold}% threshold`;
+  } else if (metric.id === "mem") {
+    const memThreshold = minY + valueSpan * 0.85;
+    thresholdY = CHART_PAD.top + plotH - ((memThreshold - minY) / valueSpan) * plotH;
+    thresholdLabel = "85% of scale";
+  }
 
-  return { points, path, areaPath, maxY, thresholdY };
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
+    y: CHART_PAD.top + plotH - ratio * plotH,
+    label:
+      metric.id === "cpu"
+        ? `${Math.round(minY + valueSpan * ratio)}%`
+        : metric.format(minY + valueSpan * ratio),
+  }));
+
+  return {
+    points,
+    linePath,
+    areaPath,
+    minY,
+    maxY,
+    thresholdY,
+    thresholdLabel,
+    gridLines,
+  };
 }
 
 export function computeMetricStats(samples, metric) {
@@ -131,10 +266,19 @@ export function buildTimeLabels(samples, count = 5) {
   const start = samples[0].timestamp;
   const end = samples.at(-1).timestamp;
   const step = (end - start) / Math.max(count - 1, 1);
+  const span = end - start;
+  const includeSeconds = span < 5 * 60 * 1000;
 
   return Array.from({ length: count }, (_, i) => {
-    const ts = start + step * i;
-    return new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    const ts = Math.round(start + step * i);
+    return {
+      key: `tick-${ts}-${i}`,
+      label: new Date(ts).toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        ...(includeSeconds ? { second: "2-digit" } : {}),
+      }),
+    };
   });
 }
 
@@ -246,6 +390,7 @@ export function buildAnomalies(samples) {
         time: new Date(sample.timestamp).toLocaleTimeString(undefined, {
           hour: "2-digit",
           minute: "2-digit",
+          second: "2-digit",
         }),
         label: `${deviation > 0 ? "High" : "Low"} CPU Deviation`,
         severity: Math.abs(deviation) >= 3 ? "High" : "Low",
@@ -275,27 +420,40 @@ export function rawSamplesTable(samples, metric, limit = 50) {
     }));
 }
 
-export function sparklinePath(values, width = 100, height = 20) {
+export function sparklinePath(values, width = 100, height = 20, metricId = "cpu") {
   if (values.length < 2) return "";
-  const max = Math.max(...values, 1);
+
+  let min = 0;
+  let max;
+  if (metricId === "mem") {
+    ({ min, max } = memoryValueDomain(values));
+  } else {
+    max = Math.max(...values, 1);
+  }
+
+  const span = Math.max(max - min, 1);
+
   return values
     .map((value, index) => {
       const x = (index / (values.length - 1)) * width;
-      const y = height - (value / max) * (height - 2) - 1;
+      const y = height - ((value - min) / span) * (height - 2) - 1;
       return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
 }
 
 export function crosshairFromMouse(clientX, rect, points) {
-  if (!points.length || clientX < rect.left + 48 || clientX > rect.right - 48) return null;
+  const padLeft = 56;
+  const padRight = 24;
+  if (!points.length || clientX < rect.left + padLeft || clientX > rect.right - padRight) return null;
 
-  const ratio = (clientX - rect.left - 48) / (rect.width - 96);
+  const ratio = (clientX - rect.left - padLeft) / (rect.width - padLeft - padRight);
   const index = Math.min(points.length - 1, Math.max(0, Math.round(ratio * (points.length - 1))));
   const point = points[index];
-  const leftPct = (point.x / 1000) * 100;
+  const plotW = CHART_WIDTH - padLeft - padRight;
+  const leftPct = ((point.x - padLeft) / plotW) * 100;
 
-  return { index, point, leftPct };
+  return { index, point, leftPct: Math.min(100, Math.max(0, leftPct)) };
 }
 
 export { CHART_WIDTH, CHART_HEIGHT };

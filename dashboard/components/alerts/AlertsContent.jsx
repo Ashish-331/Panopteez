@@ -31,7 +31,9 @@ function MetricChartPanel({ history, host, metric, isCritical }) {
       : chart.displayLatest ?? formatMemory(chart.latest);
 
   const thresholdY =
-    chart.max > 0 ? `${100 - (chart.threshold / chart.max) * 80}%` : "20%";
+    chart.max > chart.min
+      ? `${100 - ((chart.threshold - chart.min) / (chart.max - chart.min)) * 80}%`
+      : "20%";
 
   return (
     <div>
@@ -224,14 +226,6 @@ export default function AlertsContent({ hosts, history, lastUpdated }) {
     <div className="mx-auto max-w-[1440px] p-4 md:p-8">
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <h2 className="text-[24px] font-semibold tracking-tight md:text-[30px]">Alerts</h2>
-        <div className="flex items-center gap-3">
-          <button type="button" className="rounded border border-outline-variant bg-background px-4 py-2 text-xs font-medium hover:bg-surface-container-high">
-            Silence Alerts
-          </button>
-          <button type="button" className="rounded bg-primary px-4 py-2 text-xs font-medium text-on-primary hover:opacity-90">
-            Create Alert Rule
-          </button>
-        </div>
       </div>
 
       <div

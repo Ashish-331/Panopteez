@@ -1,3 +1,5 @@
+import { HISTORY_LIMIT } from "./telemetry";
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
 export async function getHosts() {
@@ -24,7 +26,7 @@ export async function getHost(hostName) {
   return response.json();
 }
 
-export async function getHistory(limit = 600) {
+export async function getHistory(limit = HISTORY_LIMIT) {
   const response = await fetch(`${API}/history?limit=${limit}`, {
     cache: "no-store",
   });

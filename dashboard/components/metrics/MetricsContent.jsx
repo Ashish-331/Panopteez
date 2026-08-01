@@ -19,20 +19,43 @@ import {
   sparklinePath,
 } from "@/utils/metrics";
 import { formatRelativeTime } from "@/utils/time";
+import { hostHistory } from "@/utils/host";
 
-function QueryPill({ label, value, onClick, options }) {
+function QueryPill({ label, value, onClick }) {
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={onClick}
-        className="cursor-pointer rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1 font-medium text-primary hover:border-primary/40"
-      >
-        {value}
-      </button>
-      {options && (
-        <span className="sr-only">{label}</span>
-      )}
+    <button
+      type="button"
+      onClick={onClick}
+      className="cursor-pointer rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1 font-medium text-primary hover:border-primary/40"
+    >
+      {value}
+      <span className="sr-only">{label}</span>
+    </button>
+  );
+}
+
+function MetricToggle({ metricId, onChange }) {
+  return (
+    <div className="inline-flex rounded-lg border border-outline-variant bg-surface-container-low p-1">
+      {METRIC_OPTIONS.map((option) => {
+        const active = option.id === metricId;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => onChange(option.id)}
+            className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+              active
+                ? option.id === "cpu"
+                  ? "bg-primary text-on-primary shadow-sm"
+                  : "bg-tertiary text-white shadow-sm"
+                : "text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -46,102 +69,145 @@ function HeroChart({ chart, metric, samples, crosshair, onMouseMove, onMouseLeav
     onMouseMove(event.clientX, rect);
   };
 
-  const yLabels =
-    metric.id === "cpu"
-      ? ["100%", "75%", "50%", "25%", "0%"]
-      : [
-          metric.format(chart.maxY),
-          metric.format(chart.maxY * 0.75),
-          metric.format(chart.maxY * 0.5),
-          metric.format(chart.maxY * 0.25),
-          "0",
-        ];
-
   const timeLabels = buildTimeLabels(samples);
 
   return (
-    <div
-      ref={chartRef}
-      className="group relative h-[480px] w-full overflow-hidden rounded-xl border border-outline-variant bg-surface"
-      onMouseMove={handleMove}
-      onMouseLeave={onMouseLeave}
-    >
-      <div
-        className="absolute inset-0 opacity-10 chart-grid-line"
-        style={{ backgroundSize: "100% 40px, 8.33% 100%" }}
-      />
-
-      <div className="absolute inset-0 flex items-end px-12 pb-16">
-        {chart.path ? (
-          <svg className="h-full w-full overflow-visible" viewBox="0 0 1000 400" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="metricsChartGradient" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#2563eb" stopOpacity="0.2" />
-                <stop offset="100%" stopColor="#2563eb" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {chart.thresholdY !== null && (
-              <>
-                <line
-                  x1="0"
-                  x2="1000"
-                  y1={chart.thresholdY}
-                  y2={chart.thresholdY}
-                  stroke="#ef4444"
-                  strokeDasharray="4"
-                  strokeWidth="1"
-                  opacity="0.5"
-                />
-                <text fill="#ef4444" fontFamily="monospace" fontSize="10" opacity="0.7" x="10" y={chart.thresholdY - 5}>
-                  {metric.threshold}% THRESHOLD
-                </text>
-              </>
-            )}
-            <path d={chart.path} fill="transparent" stroke="#2563eb" strokeWidth="2.5" />
-            <path d={chart.areaPath} fill="url(#metricsChartGradient)" />
-          </svg>
-        ) : (
-          <p className="flex h-full w-full items-center justify-center text-sm text-on-surface-variant">
-            Waiting for telemetry samples
+    <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface">
+      <div className="flex items-center justify-between border-b border-outline-variant px-4 py-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-on-surface-variant">
+            {metric.label}
           </p>
+          <p className="text-lg font-semibold text-on-surface">
+            {samples.length ? metric.format(samples.at(-1)[metric.field]) : "—"}
+          </p>
+        </div>
+        {chart.thresholdLabel && (
+          <span className="rounded border border-error/30 bg-error/10 px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-error">
+            {chart.thresholdLabel}
+          </span>
         )}
       </div>
 
-      {crosshair && (
-        <div className="absolute top-0 z-10 h-full w-px bg-[#b4c5ff]/40" style={{ left: `${crosshair.leftPct}%` }}>
-          <div className="absolute left-4 top-1/4 min-w-[160px] rounded-lg border border-outline-variant bg-surface-container-low p-3 shadow-2xl">
-            <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+      <div
+        ref={chartRef}
+        className="group relative h-[420px] w-full"
+        onMouseMove={handleMove}
+        onMouseLeave={onMouseLeave}
+      >
+        <div
+          className="absolute inset-0 opacity-[0.08] chart-grid-line"
+          style={{ backgroundSize: "100% 40px, 10% 100%" }}
+        />
+
+        {chart.linePath ? (
+          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1000 400" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id={metric.gradientId} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor={metric.color} stopOpacity="0.28" />
+                <stop offset="100%" stopColor={metric.color} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+
+            {chart.gridLines.map((line) => (
+              <g key={`grid-${line.y}`}>
+                <line
+                  x1="56"
+                  x2="976"
+                  y1={line.y}
+                  y2={line.y}
+                  stroke="currentColor"
+                  className="text-outline-variant/40"
+                  strokeDasharray="4 6"
+                />
+              </g>
+            ))}
+
+            {chart.thresholdY !== null && (
+              <>
+                <line
+                  x1="56"
+                  x2="976"
+                  y1={chart.thresholdY}
+                  y2={chart.thresholdY}
+                  stroke="#ef4444"
+                  strokeDasharray="5 4"
+                  strokeWidth="1.5"
+                  opacity="0.75"
+                />
+                <text fill="#ef4444" fontFamily="monospace" fontSize="10" x="64" y={chart.thresholdY - 6}>
+                  {chart.thresholdLabel}
+                </text>
+              </>
+            )}
+
+            <path d={chart.areaPath} fill={`url(#${metric.gradientId})`} />
+            <path
+              d={chart.linePath}
+              fill="none"
+              stroke={metric.color}
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+
+            {crosshair && (
+              <>
+                <line
+                  x1={crosshair.point.x}
+                  x2={crosshair.point.x}
+                  y1="48"
+                  y2="336"
+                  stroke={metric.color}
+                  strokeWidth="1"
+                  opacity="0.45"
+                />
+                <circle cx={crosshair.point.x} cy={crosshair.point.y} r="4" fill={metric.color} stroke="#131315" strokeWidth="2" />
+              </>
+            )}
+          </svg>
+        ) : (
+          <p className="flex h-full items-center justify-center text-sm text-on-surface-variant">
+            Waiting for at least two telemetry samples
+          </p>
+        )}
+
+        <div className="pointer-events-none absolute bottom-10 left-14 right-6 top-12 flex flex-col justify-between font-mono text-[10px] text-on-surface-variant/80">
+          {[...chart.gridLines].reverse().map((line) => (
+            <span key={`ylabel-${line.y}`}>{line.label}</span>
+          ))}
+        </div>
+
+        {timeLabels.length > 0 && (
+          <div className="pointer-events-none absolute bottom-3 left-14 right-6 flex justify-between font-mono text-[10px] text-on-surface-variant/80">
+            {timeLabels.map((tick) => (
+              <span key={tick.key}>{tick.label}</span>
+            ))}
+          </div>
+        )}
+
+        {crosshair && (
+          <div
+            className="pointer-events-none absolute z-10 min-w-[168px] rounded-lg border border-outline-variant bg-surface-container-low p-3 shadow-xl"
+            style={{ left: `calc(${crosshair.leftPct}% + 56px)`, top: "18%" }}
+          >
+            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
               {new Date(crosshair.point.timestamp).toLocaleTimeString(undefined, {
                 hour: "2-digit",
                 minute: "2-digit",
                 second: "2-digit",
               })}
             </div>
-            <div className="mb-1 flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4">
               <span className="text-sm text-on-surface">{metric.label}</span>
-              <span className="text-sm font-bold text-primary">{metric.format(crosshair.point.value)}</span>
+              <span className="text-sm font-bold" style={{ color: metric.color }}>
+                {metric.format(crosshair.point.value)}
+              </span>
             </div>
           </div>
-          <div
-            className="absolute h-3 w-3 -translate-x-1/2 rounded-full border-2 border-background bg-[#b4c5ff]"
-            style={{ top: `${(crosshair.point.y / 400) * 100}%` }}
-          />
-        </div>
-      )}
-
-      <div className="absolute bottom-8 left-4 top-0 flex flex-col justify-between py-2 font-mono text-[10px] text-on-surface-variant/70">
-        {yLabels.map((label) => (
-          <span key={label}>{label}</span>
-        ))}
+        )}
       </div>
-
-      {timeLabels.length > 0 && (
-        <div className="absolute bottom-8 left-12 right-12 flex justify-between font-mono text-[10px] text-on-surface-variant/70">
-          {timeLabels.map((label) => (
-            <span key={label}>{label}</span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
@@ -174,9 +240,21 @@ export default function MetricsContent({
     [history, selectedHost, timeWindow.ms],
   );
 
+  const memPeak = useMemo(() => {
+    if (!selectedHost) return 0;
+    const allSamples = hostHistory(history, selectedHost);
+    return Math.max(...allSamples.map((sample) => sample.mem), host?.mem ?? 0, 0);
+  }, [history, selectedHost, host]);
+
   const chart = useMemo(
-    () => prepareChartData(samples, metric, aggregation.id),
-    [samples, metric, aggregation.id],
+    () =>
+      prepareChartData(
+        samples,
+        metric,
+        aggregation.id,
+        metric.id === "mem" ? { memPeak } : {},
+      ),
+    [samples, metric, aggregation.id, memPeak],
   );
 
   const stats = useMemo(() => computeMetricStats(samples, metric), [samples, metric]);
@@ -197,6 +275,11 @@ export default function MetricsContent({
     setter(next.id);
   }, []);
 
+  const handleMetricChange = useCallback((id) => {
+    setMetricId(id);
+    setCrosshair(null);
+  }, []);
+
   const handleMouseMove = useCallback(
     (clientX, rect) => {
       const result = crosshairFromMouse(clientX, rect, chart.points);
@@ -211,15 +294,14 @@ export default function MetricsContent({
 
   return (
     <div className="pb-8">
-      {/* Metrics toolbar */}
-      <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-outline-variant bg-background/95 px-4 backdrop-blur-sm md:px-8">
+      <div className="sticky top-12 z-30 flex h-16 items-center justify-between border-b border-outline-variant bg-background/95 px-4 backdrop-blur-sm md:px-8">
         <div className="relative max-w-md flex-1">
           <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Jump to metric..."
-            className="w-full rounded-lg border border-outline-variant bg-surface-container-low py-2 pl-10 pr-4 text-sm outline-none transition-all focus:border-primary focus:ring-1 focus:ring-primary"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container-low py-2 pl-10 pr-4 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           />
           {search && filteredMetrics.length > 0 && (
             <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-lg border border-outline-variant bg-surface-container-low py-1 shadow-xl">
@@ -228,10 +310,10 @@ export default function MetricsContent({
                   key={m.id}
                   type="button"
                   onClick={() => {
-                    setMetricId(m.id);
+                    handleMetricChange(m.id);
                     setSearch("");
                   }}
-                  className="block w-full px-4 py-2 text-left text-sm hover:bg-surface"
+                  className="block w-full px-4 py-2 text-left text-sm hover:bg-surface-container-high"
                 >
                   {m.label}
                 </button>
@@ -240,10 +322,6 @@ export default function MetricsContent({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="hidden items-center gap-2 rounded-lg border border-outline-variant bg-surface px-3 py-1.5 text-sm hover:bg-surface-container-high sm:flex">
-            <Icon name="save" size={18} />
-            Save View
-          </button>
           <button
             type="button"
             onClick={() => cycleOption(TIME_WINDOWS, windowId, setWindowId)}
@@ -251,10 +329,6 @@ export default function MetricsContent({
           >
             <Icon name="schedule" size={18} />
             {timeWindow.label.replace("Last ", "")}
-          </button>
-          <button type="button" className="flex items-center gap-2 rounded-lg border border-outline-variant bg-surface px-3 py-1.5 text-sm text-emerald-500 hover:bg-surface-container-high">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-            Live
           </button>
           <button
             type="button"
@@ -265,14 +339,10 @@ export default function MetricsContent({
           >
             <Icon name="refresh" size={20} className={isRefreshing ? "animate-spin" : ""} />
           </button>
-          <button type="button" className="hidden rounded-lg p-2 text-on-surface-variant hover:text-on-surface sm:block" aria-label="Share">
-            <Icon name="share" size={20} />
-          </button>
         </div>
       </div>
 
       <div className="mx-auto max-w-[1440px] px-4 pt-8 md:px-8">
-        {/* Header */}
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <h2 className="mb-1 text-[24px] font-semibold tracking-tight md:text-[30px]">Metrics Explorer</h2>
@@ -280,23 +350,12 @@ export default function MetricsContent({
               Explore infrastructure metrics across your fleet.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={onRefresh} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-on-primary hover:opacity-90">
-              <Icon name="refresh" size={20} />
-              Refresh
-            </button>
-          </div>
         </div>
 
-        {/* Query builder */}
         <section className="mb-6">
           <div className="flex flex-wrap items-center gap-2 text-base text-on-surface-variant">
             <span>Show</span>
-            <QueryPill
-              label="metric"
-              value={metric.label}
-              onClick={() => cycleOption(METRIC_OPTIONS, metricId, setMetricId)}
-            />
+            <span className="font-medium text-on-surface">{metric.label}</span>
             <span>for</span>
             <QueryPill
               label="host"
@@ -319,12 +378,6 @@ export default function MetricsContent({
               value={aggregation.label}
               onClick={() => cycleOption(AGGREGATIONS, aggregationId, setAggregationId)}
             />
-            <span>sampled every</span>
-            <QueryPill
-              label="sample"
-              value={sampleInterval.label}
-              onClick={() => cycleOption(SAMPLE_INTERVALS, sampleId, setSampleId)}
-            />
           </div>
           {lastUpdated && (
             <p className="mt-2 font-mono text-xs text-on-surface-variant">
@@ -334,14 +387,15 @@ export default function MetricsContent({
         </section>
 
         {!hosts.length && (
-          <p className="mb-6 rounded-lg border border-[#fbbf24]/30 bg-[#fbbf24]/10 px-4 py-3 text-sm text-[#fbbf24]">
+          <p className="mb-6 rounded-lg border border-status-warn/30 bg-status-warn/10 px-4 py-3 text-sm text-status-warn">
             No hosts reporting. Start a brain agent to see metrics.
           </p>
         )}
 
         <div className="grid grid-cols-12 items-start gap-4">
-          {/* Chart column */}
           <div className="col-span-12 space-y-4 xl:col-span-9">
+            <MetricToggle metricId={metricId} onChange={handleMetricChange} />
+
             <HeroChart
               chart={chart}
               metric={metric}
@@ -351,7 +405,6 @@ export default function MetricsContent({
               onMouseLeave={() => setCrosshair(null)}
             />
 
-            {/* Correlation timeline */}
             <div className="flex flex-col gap-2 rounded-xl border border-outline-variant bg-surface p-2">
               <div className="flex items-center justify-between px-4 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
                 <span>Correlation Events</span>
@@ -366,12 +419,12 @@ export default function MetricsContent({
                     style={{ left: `${event.position}%`, transform: "translate(-50%, -50%)" }}
                   >
                     {event.shape === "triangle" ? (
-                      <div className="h-0 w-0 cursor-pointer border-b-[10px] border-l-[6px] border-r-[6px] border-b-red-500 border-l-transparent border-r-transparent animate-pulse" />
+                      <div className="h-0 w-0 border-b-[10px] border-l-[6px] border-r-[6px] border-b-red-500 border-l-transparent border-r-transparent" />
                     ) : event.shape === "diamond" ? (
-                      <div className="h-3 w-3 rotate-45 cursor-pointer border-2 border-background bg-blue-500" />
+                      <div className="h-3 w-3 rotate-45 border-2 border-background bg-blue-500" />
                     ) : (
                       <div
-                        className={`h-3 w-3 cursor-pointer rounded-full border-2 border-background ${
+                        className={`h-3 w-3 rounded-full border-2 border-background ${
                           event.tone === "error"
                             ? "bg-red-500"
                             : event.tone === "warn"
@@ -395,7 +448,6 @@ export default function MetricsContent({
               </div>
             </div>
 
-            {/* Summary cards */}
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               <div className="rounded-xl border border-outline-variant bg-surface p-2">
                 <div className="mb-1 text-[10px] font-bold uppercase text-on-surface-variant">Current</div>
@@ -423,24 +475,25 @@ export default function MetricsContent({
               </div>
             </div>
 
-            {/* Related metrics */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-on-surface-variant">Related Metrics</h3>
-              </div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-on-surface-variant">Related Metrics</h3>
               <div className="flex gap-2 overflow-x-auto pb-4">
                 {relatedMetrics.map((card) => (
                   <button
                     key={card.id}
                     type="button"
-                    onClick={() => setMetricId(card.metricId)}
-                    className="min-w-[200px] cursor-pointer rounded-xl border border-outline-variant bg-surface p-4 transition-colors hover:border-primary/40"
+                    onClick={() => handleMetricChange(card.metricId)}
+                    className={`min-w-[200px] cursor-pointer rounded-xl border p-4 transition-colors ${
+                      card.metricId === metricId
+                        ? "border-primary bg-primary/5"
+                        : "border-outline-variant bg-surface hover:border-primary/40"
+                    }`}
                   >
                     <div className="mb-2 text-xs text-on-surface-variant">{card.label}</div>
                     <div className="text-lg font-bold">{card.value}</div>
                     <div className="mt-2 h-8 w-full opacity-50">
                       <svg className="h-full w-full" viewBox="0 0 100 20">
-                        <path d={sparklinePath(card.sparkline)} fill="none" stroke="#e5e1e4" strokeWidth="1" />
+                        <path d={sparklinePath(card.sparkline, 100, 20, card.metricId)} fill="none" stroke="currentColor" strokeWidth="1" />
                       </svg>
                     </div>
                   </button>
@@ -448,7 +501,6 @@ export default function MetricsContent({
               </div>
             </div>
 
-            {/* Raw samples */}
             <details className="group overflow-hidden rounded-xl border border-outline-variant bg-surface">
               <summary className="flex cursor-pointer list-none items-center justify-between p-4 hover:bg-surface-container-high">
                 <div className="flex items-center gap-3">
@@ -492,7 +544,6 @@ export default function MetricsContent({
             </details>
           </div>
 
-          {/* Inspector panel */}
           <aside className="col-span-12 space-y-4 xl:col-span-3 xl:sticky xl:top-24">
             <div className="rounded-xl border border-outline-variant bg-surface p-2">
               <div className="mb-4 flex items-center justify-between">
@@ -502,14 +553,14 @@ export default function MetricsContent({
                 </h4>
               </div>
               <div className="space-y-2">
-                <div className="rounded-lg border border-outline-variant bg-surface-container-low p-3 transition-colors hover:border-red-500/40">
+                <div className="rounded-lg border border-outline-variant bg-surface-container-low p-3">
                   <div className="mb-1 flex items-center justify-between">
                     <span className="text-xs font-medium text-on-surface">Critical CPU Load</span>
                     <span className="h-2 w-2 rounded-full bg-red-500" />
                   </div>
                   <p className="text-[11px] text-on-surface-variant">Threshold: &gt; 80% for 5m</p>
                 </div>
-                <div className="rounded-lg border border-outline-variant bg-surface-container-low p-3 transition-colors hover:border-primary/40">
+                <div className="rounded-lg border border-outline-variant bg-surface-container-low p-3">
                   <div className="mb-1 flex items-center justify-between">
                     <span className="text-xs font-medium text-on-surface">Elevated CPU</span>
                     <span className="h-2 w-2 rounded-full bg-on-surface-variant" />
@@ -533,29 +584,9 @@ export default function MetricsContent({
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-on-surface-variant">Source</span>
-                    <span className="text-on-surface">brain-agent</span>
-                  </div>
-                  <div className="flex items-center justify-between">
                     <span className="text-on-surface-variant">Host</span>
                     <span className="font-mono text-on-surface">{selectedHost || "—"}</span>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-on-surface-variant">Type</span>
-                    <span className="text-on-surface">Gauge</span>
-                  </div>
-                </div>
-              </div>
-              <div className="border-t border-outline-variant pt-4">
-                <h4 className="mb-3 text-xs font-bold uppercase text-on-surface-variant">Labels &amp; Tags</h4>
-                <div className="flex flex-wrap gap-2">
-                  <span className="rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-[10px] text-on-surface-variant">env:prod</span>
-                  <span className="rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-[10px] text-on-surface-variant">agent:brain</span>
-                  {selectedHost && (
-                    <span className="rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-[10px] text-on-surface-variant">
-                      host:{selectedHost}
-                    </span>
-                  )}
                 </div>
               </div>
             </div>

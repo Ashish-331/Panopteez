@@ -11,14 +11,16 @@ export const NAV_ITEMS = [
   { label: "Hosts", icon: "dns", href: "/#host-infrastructure", key: "hosts" },
   { label: "Alerts", icon: "notifications_active", href: "/alerts", key: "alerts", badgeKey: "alerts" },
   { label: "Metrics", icon: "monitoring", href: "/metrics", key: "metrics" },
-  { label: "Activity", icon: "list_alt", href: "/#activity", key: "activity" },
-  { label: "Settings", icon: "settings", href: "/#settings", key: "settings" },
+  { label: "Activity", icon: "history", href: "/activity", key: "activity" },
+  { label: "Settings", icon: "settings", href: "/settings", key: "settings" },
 ];
 
 function resolveActiveKey(pathname, hash) {
+  if (pathname.startsWith("/activity")) return "activity";
   if (pathname.startsWith("/hosts")) return "hosts";
   if (pathname.startsWith("/alerts")) return "alerts";
   if (pathname.startsWith("/metrics")) return "metrics";
+  if (pathname.startsWith("/settings")) return "settings";
 
   if (pathname === "/") {
     if (hash === "#host-infrastructure") return "hosts";

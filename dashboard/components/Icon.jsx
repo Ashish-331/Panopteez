@@ -144,6 +144,57 @@ const icons = {
     </>
   ),
   expand_more: <path d="m6 9 6 6 6-6" />,
+  expand_less: <path d="m6 15 6-6 6 6" />,
+  deployed_code: (
+    <>
+      <path d="m8 4 8 4v12l-8-4V4Z" />
+      <path d="M16 4v12l4-2V6l-4-2Z" />
+    </>
+  ),
+  rocket_launch: (
+    <>
+      <path d="M4.5 16.5c1.5-3 4-5.5 7.5-7.5" />
+      <path d="M12 15V9" />
+      <path d="M15 12h-3" />
+      <path d="m9 9 3 3" />
+    </>
+  ),
+  smart_toy: (
+    <>
+      <rect x="5" y="8" width="14" height="10" rx="2" />
+      <circle cx="9" cy="13" r="1" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="13" r="1" fill="currentColor" stroke="none" />
+      <path d="M12 2v3" />
+    </>
+  ),
+  published_with_changes: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+      <path d="m2 12 10 5 10-5" />
+      <path d="m2 17 10 5 10-5" />
+    </>
+  ),
+  sync: (
+    <>
+      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+      <path d="M16 21h5v-5" />
+    </>
+  ),
+  open_in_new: (
+    <>
+      <path d="M14 3h7v7" />
+      <path d="M10 14 21 3" />
+      <path d="M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h6" />
+    </>
+  ),
   save: (
     <>
       <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
@@ -187,6 +238,21 @@ const icons = {
       <circle cx="12" cy="12" r="9" />
       <circle cx="12" cy="10" r="3" />
       <path d="M6.5 18.5c.9-2 2.7-3 5.5-3s4.6 1 5.5 3" />
+    </>
+  ),
+  speed: (
+    <>
+      <path d="M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" />
+      <path d="M12 3a9 9 0 0 0-9 9c0 1.2.24 2.34.68 3.38" />
+      <path d="M12 3a9 9 0 0 1 9 9c0 1.65-.44 3.2-1.21 4.53" />
+      <path d="M3.64 16.36A9 9 0 0 0 12 21" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="9" cy="10" r="2" />
+      <path d="m21 15-5-5L5 21" />
     </>
   ),
 };

@@ -1,5 +1,3 @@
-import Icon from "./Icon";
-
 const eventStyle = {
   CRIT: "bg-error text-error",
   WARN: "bg-tertiary text-tertiary",
@@ -12,13 +10,6 @@ export default function EventStream({ events }) {
     <section id="activity" className="min-h-[320px] rounded bg-surface">
       <div className="flex items-center justify-between border-b border-outline-variant px-4 py-3">
         <h2 className="font-mono text-[12px] font-bold uppercase tracking-wide">Activity stream</h2>
-        <button
-          type="button"
-          aria-label="Filter event stream"
-          className="text-on-surface-variant transition hover:text-on-surface"
-        >
-          <Icon name="filter_alt" size={16} />
-        </button>
       </div>
       <div className="relative p-4">
         {events.length > 0 && (

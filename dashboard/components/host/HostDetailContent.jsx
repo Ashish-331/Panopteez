@@ -125,13 +125,6 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
             />
             Refresh
           </button>
-          <button
-            type="button"
-            className="flex items-center gap-2 rounded-md bg-[#2563eb] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#2563eb]/90"
-          >
-            <Icon name="restart_alt" size={16} />
-            Restart Agent
-          </button>
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 import { formatMemory } from "@/utils/time";
 import { hostHistory } from "@/utils/host";
+import { memoryValueDomain } from "@/utils/metrics";
 
 const TIMELINE_LIMIT = 5;
 const CHART_SAMPLES = 20;
@@ -64,6 +65,7 @@ export function buildMetricChart(history, hostName, metric = "cpu") {
     return {
       path: "",
       latest: metric === "cpu" ? 0 : 0,
+      min: 0,
       max: metric === "cpu" ? 100 : 1,
       threshold: metric === "cpu" ? 80 : 0,
       thresholdLabel: metric === "cpu" ? "80% threshold" : "",
@@ -73,12 +75,29 @@ export function buildMetricChart(history, hostName, metric = "cpu") {
 
   const values = samples.map((sample) => sample[metric]);
   const latest = values.at(-1) ?? 0;
-  const max = metric === "cpu" ? Math.max(...values, 100) : Math.max(...values, 1);
+
+  let max;
+  let min = 0;
+  let threshold;
+  let thresholdLabel;
+
+  if (metric === "cpu") {
+    max = 100;
+    threshold = 80;
+    thresholdLabel = "80% threshold";
+  } else {
+    const historyPeak = Math.max(...hostHistory(history, hostName).map((s) => s.mem), 1);
+    ({ min, max } = memoryValueDomain(values, { historyPeak }));
+    threshold = min + (max - min) * 0.85;
+    thresholdLabel = "85% of scale";
+  }
+
+  const span = Math.max(max - min, 1);
 
   const path = samples
     .map((sample, index) => {
       const x = (index / (samples.length - 1)) * 100;
-      const y = 30 - (sample[metric] / max) * 28;
+      const y = 30 - ((sample[metric] - min) / span) * 28;
       return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
@@ -87,22 +106,21 @@ export function buildMetricChart(history, hostName, metric = "cpu") {
     return {
       path,
       latest,
+      min: 0,
       max,
-      threshold: 80,
-      thresholdLabel: "80% threshold",
+      threshold,
+      thresholdLabel,
       unit: "%",
     };
   }
 
-  const memMax = Math.max(...hostHistory(history, hostName).map((s) => s.mem), 1);
-  const memThreshold = memMax * 0.85;
-
   return {
     path,
     latest,
+    min,
     max,
-    threshold: memThreshold,
-    thresholdLabel: "85% of peak",
+    threshold,
+    thresholdLabel,
     unit: "",
     displayLatest: formatMemory(latest),
   };

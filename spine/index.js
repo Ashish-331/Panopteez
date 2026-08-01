@@ -9,6 +9,7 @@ app.use(express.json());
 app.use(express.static("public"));
 
 const VALID_KEY = process.env.AGENT_KEY || "dev-secret-key";
+const METRICS_CAP = 2000;
 
 // Complete history (later replace with PostgreSQL)
 const metrics = [];
@@ -40,8 +41,11 @@ app.post("/metrics", (req, res) => {
         timestamp: now,
     };
 
-    // Store complete history
+    // Store complete history (capped to prevent unbounded memory growth)
     metrics.push(metric);
+    if (metrics.length > METRICS_CAP) {
+        metrics.splice(0, metrics.length - METRICS_CAP);
+    }
 
     // Update latest state of this host
     hosts[host] = {

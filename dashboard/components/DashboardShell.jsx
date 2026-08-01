@@ -34,9 +34,11 @@ export default function DashboardShell({ children }) {
     [hosts],
   );
 
+  const searchValue = useMemo(() => ({ query, setQuery }), [query]);
+
   return (
     <DashboardContext.Provider value={hostsState}>
-      <SearchContext.Provider value={{ query, setQuery }}>
+      <SearchContext.Provider value={searchValue}>
         <div className="min-h-screen bg-background text-on-surface">
           <Sidebar apiOnline={isLive} alertCount={activeAlertCount} />
           <Header
