@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Icon from "../Icon";
-import ThemeToggle from "../ThemeToggle";
 import {
   buildIncidents,
   buildMetricChart,
@@ -37,21 +36,21 @@ function MetricChartPanel({ history, host, metric, isCritical }) {
   return (
     <div>
       <div className="mb-3 flex items-end justify-between">
-        <h4 className="text-xs font-medium uppercase tracking-wider text-[var(--sp-muted)]">
+        <h4 className="text-xs font-medium uppercase tracking-wider text-on-surface-variant">
           {metric === "cpu" ? "CPU Usage" : "Memory Usage"}
         </h4>
         <span className={`font-mono text-sm font-bold ${isCritical ? "text-[#ffb4ab]" : "text-[#ffb596]"}`}>
           {valueLabel}
         </span>
       </div>
-      <div className="relative h-48 overflow-hidden rounded-lg border border-[var(--sp-border)] bg-[var(--sp-chart-bg)] p-4">
+      <div className="relative h-48 overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
         {chart.path ? (
           <svg className={`absolute bottom-4 h-[70%] w-[calc(100%-2rem)] ${stroke}`} preserveAspectRatio="none" viewBox="0 0 100 30">
             <path d={`${chart.path} L100,30 L0,30 Z`} fill="currentColor" className="opacity-10" stroke="none" />
             <path d={chart.path} fill="none" stroke="currentColor" strokeWidth="1.5" className="opacity-70" />
           </svg>
         ) : (
-          <p className="flex h-full items-center justify-center text-xs text-[var(--sp-muted)]">
+          <p className="flex h-full items-center justify-center text-xs text-on-surface-variant">
             Waiting for telemetry samples
           </p>
         )}
@@ -61,12 +60,12 @@ function MetricChartPanel({ history, host, metric, isCritical }) {
               className={`absolute left-4 w-[calc(100%-2rem)] border-t border-dashed ${thresholdColor}`}
               style={{ top: thresholdY }}
             />
-            <span className={`absolute left-5 bg-[var(--sp-chart-bg)] px-1 font-mono text-[10px] ${labelColor}`} style={{ top: `calc(${thresholdY} - 12px)` }}>
+            <span className={`absolute left-5 bg-surface-container-lowest px-1 font-mono text-[10px] ${labelColor}`} style={{ top: `calc(${thresholdY} - 12px)` }}>
               {chart.thresholdLabel}
             </span>
           </>
         )}
-        <div className="absolute bottom-1 left-4 right-4 flex justify-between font-mono text-[10px] text-[var(--sp-muted)]/50">
+        <div className="absolute bottom-1 left-4 right-4 flex justify-between font-mono text-[10px] text-on-surface-variant/50">
           <span>Oldest</span>
           <span>Now</span>
         </div>
@@ -90,12 +89,12 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
   const emptySlots = Math.max(0, TIMELINE_SLOTS - timeline.length);
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface)]">
+    <div className="relative overflow-hidden rounded-lg border border-outline-variant bg-surface">
       <SeverityStrip tone={incident.severity} />
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full flex-col justify-between gap-4 p-5 pl-6 text-left transition-colors hover:bg-[var(--sp-hover)] md:flex-row md:items-center"
+        className="flex w-full flex-col justify-between gap-4 p-5 pl-6 text-left transition-colors hover:bg-surface-container-high md:flex-row md:items-center"
       >
         <div className="flex items-start gap-4">
           <span className={`mt-0.5 shrink-0 rounded border px-2 py-1 text-xs font-bold uppercase tracking-wide ${badgeClass}`}>
@@ -103,8 +102,8 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
           </span>
           <div>
             <h3 className="text-base font-semibold">{incident.title}</h3>
-            <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-sm text-[var(--sp-muted)]">
-              <Link href={`/hosts/${encodeURIComponent(incident.host)}`} className="text-base font-medium text-[var(--sp-text)] hover:text-[#b4c5ff]">
+            <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-sm text-on-surface-variant">
+              <Link href={`/hosts/${encodeURIComponent(incident.host)}`} className="text-base font-medium text-on-surface hover:text-primary">
                 {incident.host}
               </Link>
               <span>{incident.service}</span>
@@ -112,12 +111,12 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Icon name="expand_more" size={20} className={`text-[var(--sp-muted)] transition-transform ${expanded ? "rotate-180" : ""}`} />
+          <Icon name="expand_more" size={20} className={`text-on-surface-variant transition-transform ${expanded ? "rotate-180" : ""}`} />
         </div>
       </button>
 
       {expanded && (
-        <div className="border-t border-[var(--sp-border)] bg-[var(--sp-bg)]">
+        <div className="border-t border-outline-variant bg-background">
           <div className="grid grid-cols-1 gap-8 p-6 pl-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
               <p className="max-w-3xl text-sm leading-relaxed">{incident.description}</p>
@@ -128,8 +127,8 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
                   onClick={() => setChartMetric("cpu")}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     chartMetric === "cpu"
-                      ? "bg-[#2563eb] text-white"
-                      : "border border-[var(--sp-border)] text-[var(--sp-muted)] hover:text-[var(--sp-text)]"
+                      ? "bg-primary text-on-primary"
+                      : "border border-outline-variant text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
                   CPU
@@ -140,7 +139,7 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     chartMetric === "mem"
                       ? "bg-[#bc4800] text-white"
-                      : "border border-[var(--sp-border)] text-[var(--sp-muted)] hover:text-[var(--sp-text)]"
+                      : "border border-outline-variant text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
                   Memory
@@ -158,47 +157,47 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
             <div className="space-y-8 lg:col-span-4">
               <div>
                 <div className="mb-4 flex items-center justify-between">
-                  <h4 className="text-xs font-medium uppercase tracking-wider text-[var(--sp-muted)]">
+                  <h4 className="text-xs font-medium uppercase tracking-wider text-on-surface-variant">
                     Timeline
                   </h4>
-                  <span className="font-mono text-[10px] text-[var(--sp-muted)]">last {TIMELINE_SLOTS}</span>
+                  <span className="font-mono text-[10px] text-on-surface-variant">last {TIMELINE_SLOTS}</span>
                 </div>
-                <div className="relative ml-1.5 h-[220px] overflow-hidden border-l border-[var(--sp-border)] pl-4">
+                <div className="relative ml-1.5 h-[220px] overflow-hidden border-l border-outline-variant pl-4">
                   <div className="space-y-4">
                     {timeline.map((entry) => (
                       <div key={entry.id} className="relative">
                         <span
-                          className={`absolute -left-[21px] top-1.5 h-2 w-2 rounded-full border border-[var(--sp-bg)] ${
+                          className={`absolute -left-[21px] top-1.5 h-2 w-2 rounded-full border border-background ${
                             entry.tone === "error"
                               ? "bg-[#ffb4ab]"
                               : entry.tone === "warn"
                                 ? "bg-[#ffb596]"
-                                : "bg-[var(--sp-muted)]"
+                                : "bg-on-surface-variant"
                           }`}
                         />
                         <p className="truncate text-sm">{entry.label}</p>
-                        <p className="mt-0.5 font-mono text-xs text-[var(--sp-muted)]">{entry.time}</p>
+                        <p className="mt-0.5 font-mono text-xs text-on-surface-variant">{entry.time}</p>
                       </div>
                     ))}
                     {emptySlots > 0 &&
                       Array.from({ length: emptySlots }).map((_, index) => (
                         <div key={`empty-${index}`} className="relative opacity-30">
-                          <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full border border-[var(--sp-bg)] bg-[var(--sp-border)]" />
-                          <p className="text-sm text-[var(--sp-muted)]">—</p>
+                          <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full border border-background bg-outline-variant" />
+                          <p className="text-sm text-on-surface-variant">—</p>
                         </div>
                       ))}
                     {!timeline.length && (
-                      <p className="text-sm text-[var(--sp-muted)]">No timeline entries yet.</p>
+                      <p className="text-sm text-on-surface-variant">No timeline entries yet.</p>
                     )}
                   </div>
                 </div>
               </div>
 
               <div>
-                <h4 className="mb-4 text-xs font-medium uppercase tracking-wider text-[var(--sp-muted)]">Actions</h4>
+                <h4 className="mb-4 text-xs font-medium uppercase tracking-wider text-on-surface-variant">Actions</h4>
                 <ul className="space-y-3">
                   <li>
-                    <Link href={`/hosts/${encodeURIComponent(incident.host)}`} className="flex items-center gap-2 text-sm text-[#b4c5ff] hover:underline">
+                    <Link href={`/hosts/${encodeURIComponent(incident.host)}`} className="flex items-center gap-2 text-sm text-primary hover:underline">
                       View host details ↗
                     </Link>
                   </li>
@@ -226,10 +225,10 @@ export default function AlertsContent({ hosts, history, lastUpdated }) {
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <h2 className="text-[24px] font-semibold tracking-tight md:text-[30px]">Alerts</h2>
         <div className="flex items-center gap-3">
-          <button type="button" className="rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] px-4 py-2 text-xs font-medium hover:bg-[var(--sp-hover)]">
+          <button type="button" className="rounded border border-outline-variant bg-background px-4 py-2 text-xs font-medium hover:bg-surface-container-high">
             Silence Alerts
           </button>
-          <button type="button" className="rounded bg-[#2563eb] px-4 py-2 text-xs font-medium text-[#eeefff] hover:bg-[#0053db]">
+          <button type="button" className="rounded bg-primary px-4 py-2 text-xs font-medium text-on-primary hover:opacity-90">
             Create Alert Rule
           </button>
         </div>
@@ -249,39 +248,39 @@ export default function AlertsContent({ hosts, history, lastUpdated }) {
             <Icon name="warning" size={28} />
           </div>
           <div>
-            <h3 className={`text-[24px] font-bold tracking-tight ${status.tone === "ok" ? "text-[#b4c5ff]" : "text-[#ffb4ab]"}`}>
+            <h3 className={`text-[24px] font-bold tracking-tight ${status.tone === "ok" ? "text-primary" : "text-error"}`}>
               {status.title}
             </h3>
-            <p className="mt-2 text-base text-[var(--sp-muted)]">{status.summary}</p>
+            <p className="mt-2 text-base text-on-surface-variant">{status.summary}</p>
           </div>
         </div>
         <div className="text-right">
-          <span className="text-[11px] uppercase tracking-wider text-[var(--sp-muted)]">Last sync</span>
+          <span className="text-[11px] uppercase tracking-wider text-on-surface-variant">Last sync</span>
           <p className="mt-1 font-mono text-base">{lastUpdated ? formatRelativeTime(lastUpdated) : "—"}</p>
         </div>
       </div>
 
-      <div className="sticky top-0 z-30 mb-4 flex flex-col gap-4 border-b border-[var(--sp-border)] bg-[var(--sp-bg)]/80 py-4 backdrop-blur-md md:flex-row md:items-center md:justify-between">
+      <div className="sticky top-0 z-30 mb-4 flex flex-col gap-4 border-b border-outline-variant bg-background/80 py-4 backdrop-blur-md md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative">
-            <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-2 text-[var(--sp-muted)]/50" />
+            <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-2 text-on-surface-variant/50" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search incidents..."
-              className="w-64 rounded border border-[var(--sp-border)] bg-[var(--sp-surface)] py-1.5 pl-9 pr-3 text-xs outline-none focus:border-[#b4c5ff] focus:ring-1 focus:ring-[#b4c5ff]"
+              className="w-64 rounded border border-outline-variant bg-surface py-1.5 pl-9 pr-3 text-xs text-on-surface outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </label>
         </div>
-        <div className="flex items-center gap-2 text-xs text-[var(--sp-muted)]">
-          Sort by: <span className="text-[var(--sp-text)]">Newest</span>
+        <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+          Sort by: <span className="text-on-surface">Newest</span>
           <Icon name="arrow_drop_down" size={16} />
         </div>
       </div>
 
       <div className="space-y-8">
         <section>
-          <h3 className="mb-4 border-b border-[var(--sp-border)] pb-2 text-xs uppercase tracking-wider text-[var(--sp-muted)]">
+          <h3 className="mb-4 border-b border-outline-variant pb-2 text-xs uppercase tracking-wider text-on-surface-variant">
             Critical Alerts ({filteredCritical.length})
           </h3>
           <div className="space-y-4">
@@ -296,13 +295,13 @@ export default function AlertsContent({ hosts, history, lastUpdated }) {
                 />
               ))
             ) : (
-              <p className="text-sm text-[var(--sp-muted)]">No critical alerts.</p>
+              <p className="text-sm text-on-surface-variant">No critical alerts.</p>
             )}
           </div>
         </section>
 
         <section>
-          <h3 className="mb-4 border-b border-[var(--sp-border)] pb-2 text-xs uppercase tracking-wider text-[var(--sp-muted)]">
+          <h3 className="mb-4 border-b border-outline-variant pb-2 text-xs uppercase tracking-wider text-on-surface-variant">
             Warnings ({filteredWarnings.length})
           </h3>
           <div className="space-y-4">
@@ -317,13 +316,13 @@ export default function AlertsContent({ hosts, history, lastUpdated }) {
                 />
               ))
             ) : (
-              <p className="text-sm text-[var(--sp-muted)]">No warnings.</p>
+              <p className="text-sm text-on-surface-variant">No warnings.</p>
             )}
           </div>
         </section>
       </div>
 
-      <footer className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-[var(--sp-border)] pt-8 font-mono text-xs text-[var(--sp-muted)]/60 md:flex-row">
+      <footer className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-outline-variant pt-8 font-mono text-xs text-on-surface-variant/60 md:flex-row">
         <span>{hosts.length} monitored hosts · Alert Engine: Spine</span>
         <span>Panopteez Telemetry Platform</span>
       </footer>

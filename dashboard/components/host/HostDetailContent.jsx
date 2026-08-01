@@ -35,9 +35,9 @@ function StatusBadge({ status, score }) {
 
 function MetricCard({ title, icon, value, sub, badge, bars, barWidth, barClass = "bg-[#2563eb]" }) {
   return (
-    <div className="rounded-lg border border-[#434655] bg-[#1c1b1d] p-4 transition-colors hover:bg-[#2a2a2c]">
+    <div className="rounded-lg border border-outline-variant bg-surface p-4 transition-colors hover:bg-surface-container-high">
       <div className="mb-2 flex items-start justify-between">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-[#c3c6d7]">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
           <Icon name={icon} size={14} />
           {title}
         </span>
@@ -45,7 +45,7 @@ function MetricCard({ title, icon, value, sub, badge, bars, barWidth, barClass =
       </div>
       <div className="mb-3 text-2xl font-semibold text-[#e5e1e4]">
         {value}
-        {sub && <span className="ml-1 text-sm font-normal text-[#c3c6d7]">{sub}</span>}
+        {sub && <span className="ml-1 text-sm font-normal text-on-surface-variant">{sub}</span>}
       </div>
       {bars ? (
         <div className="flex h-8 items-end gap-1">
@@ -58,7 +58,7 @@ function MetricCard({ title, icon, value, sub, badge, bars, barWidth, barClass =
           ))}
         </div>
       ) : (
-        <div className="h-2 overflow-hidden rounded-full bg-[#353437]">
+        <div className="h-2 overflow-hidden rounded-full bg-surface-container-highest">
           <div className={`h-full ${barClass}`} style={{ width: `${barWidth ?? 0}%` }} />
         </div>
       )}
@@ -85,7 +85,7 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
     <div className="mx-auto max-w-[1200px] space-y-6">
       <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div className="space-y-1">
-          <nav className="mb-2 flex items-center gap-2 text-xs text-[#c3c6d7]">
+          <nav className="mb-2 flex items-center gap-2 text-xs text-on-surface-variant">
             <Link href="/" className="hover:text-[#b4c5ff]">
               Infrastructure
             </Link>
@@ -105,7 +105,7 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
             <StatusBadge status={host.status} score={score} />
           </div>
 
-          <p className="flex items-center gap-1.5 text-sm text-[#c3c6d7]">
+          <p className="flex items-center gap-1.5 text-sm text-on-surface-variant">
             <Icon name="schedule" size={14} />
             Last heartbeat: {formatRelativeTime(host.lastSeen)}
           </p>
@@ -116,7 +116,7 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
             type="button"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="flex items-center gap-2 rounded-md border border-[#434655] bg-[#2a2a2c] px-4 py-2 text-sm transition hover:bg-[#45464e]/50 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-md border border-outline-variant bg-surface-container-high px-4 py-2 text-sm transition hover:bg-surface-container-high disabled:opacity-50"
           >
             <Icon
               name={isRefreshing ? "progress_activity" : "refresh"}
@@ -136,7 +136,7 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
       </section>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-        <div className="relative flex flex-col items-center gap-8 overflow-hidden rounded-xl border border-[#434655] bg-[#1c1b1d] p-6 md:col-span-12 lg:col-span-8 md:flex-row">
+        <div className="relative flex flex-col items-center gap-8 overflow-hidden rounded-xl border border-outline-variant bg-surface p-6 md:col-span-12 lg:col-span-8 md:flex-row">
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#2563eb]/5 to-transparent" />
 
           <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
@@ -156,7 +156,7 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
             </svg>
             <div className="absolute text-center">
               <span className="text-[30px] font-semibold">{score}</span>
-              <span className="block text-xs uppercase tracking-wider text-[#c3c6d7]">Score</span>
+              <span className="block text-xs uppercase tracking-wider text-on-surface-variant">Score</span>
             </div>
           </div>
 
@@ -172,8 +172,8 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
           </div>
         </div>
 
-        <div className="flex flex-col rounded-xl border border-[#434655] bg-[#1c1b1d] p-5 md:col-span-12 lg:col-span-4">
-          <h3 className="mb-4 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#c3c6d7]">
+        <div className="flex flex-col rounded-xl border border-outline-variant bg-surface p-5 md:col-span-12 lg:col-span-4">
+          <h3 className="mb-4 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-on-surface-variant">
             <Icon name="memory" size={14} />
             Specification
           </h3>
@@ -187,9 +187,9 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
             ].map(([label, value]) => (
               <div
                 key={label}
-                className="flex items-center justify-between border-b border-[#434655]/50 py-2 last:border-0"
+                className="flex items-center justify-between border-b border-outline-variant/50 py-2 last:border-0"
               >
-                <span className="text-[#c3c6d7]">{label}</span>
+                <span className="text-on-surface-variant">{label}</span>
                 <span className="font-medium text-[#e5e1e4]">{value}</span>
               </div>
             ))}
@@ -211,7 +211,7 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
             value={formatMemory(host.mem)}
             sub="used"
             badge={
-              <span className={host.memPercent >= 80 ? "text-[#fbbf24]" : "text-[#c3c6d7]"}>
+              <span className={host.memPercent >= 80 ? "text-[#fbbf24]" : "text-on-surface-variant"}>
                 {Math.round(host.memPercent)}%
               </span>
             }
@@ -223,21 +223,21 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
             icon="monitoring"
             value={String(samples.length)}
             sub="samples"
-            badge={<span className="text-[#c3c6d7]">recent</span>}
+            badge={<span className="text-on-surface-variant">recent</span>}
             bars={memBars.length ? memBars : [20, 35, 25, 40, 30, 45]}
             barClass="bg-[#2563eb]"
           />
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-[#434655] bg-[#1c1b1d] md:col-span-12 lg:col-span-8">
-          <div className="flex items-center justify-between border-b border-[#434655] px-5 py-4">
+        <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface md:col-span-12 lg:col-span-8">
+          <div className="flex items-center justify-between border-b border-outline-variant px-5 py-4">
             <h3 className="text-[20px] font-semibold">Agent Service</h3>
             <span className="text-xs text-[#b4c5ff]">Live</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-[#434655] bg-[#353437]/50 text-[#c3c6d7]">
+                <tr className="border-b border-outline-variant bg-surface-container-highest/50 text-on-surface-variant">
                   <th className="px-5 py-3 font-medium">Service</th>
                   <th className="px-5 py-3 font-medium">Status</th>
                   <th className="px-5 py-3 font-medium">CPU</th>
@@ -246,7 +246,7 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-[#434655]/50 hover:bg-[#2a2a2c]">
+                <tr className="border-b border-outline-variant/50 hover:bg-surface-container-high">
                   <td className="flex items-center gap-3 px-5 py-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded border border-[#2563eb]/20 bg-[#2563eb]/10 text-[#60a5fa]">
                       <Icon name="terminal" size={18} />
@@ -258,36 +258,36 @@ export default function HostDetailContent({ host, history, onRefresh, isRefreshi
                       {host.status === "UP" ? "Running" : "Offline"}
                     </span>
                   </td>
-                  <td className="px-5 py-3 font-mono text-[#c3c6d7]">{host.cpu.toFixed(1)}%</td>
-                  <td className="px-5 py-3 font-mono text-[#c3c6d7]">{formatMemory(host.mem)}</td>
-                  <td className="px-5 py-3 text-[#c3c6d7]">{formatRelativeTime(host.lastSeen)}</td>
+                  <td className="px-5 py-3 font-mono text-on-surface-variant">{host.cpu.toFixed(1)}%</td>
+                  <td className="px-5 py-3 font-mono text-on-surface-variant">{formatMemory(host.mem)}</td>
+                  <td className="px-5 py-3 text-on-surface-variant">{formatRelativeTime(host.lastSeen)}</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#434655] bg-[#1c1b1d] p-5 md:col-span-12 lg:col-span-4">
+        <div className="rounded-xl border border-outline-variant bg-surface p-5 md:col-span-12 lg:col-span-4">
           <h3 className="mb-6 flex items-center justify-between text-[20px] font-semibold">
-            Recent Events
-            <Icon name="history" size={16} className="text-[#c3c6d7]" />
+            Recent Activity
+            <Icon name="history" size={16} className="text-on-surface-variant" />
           </h3>
-          <div className="relative ml-3 space-y-6 border-l-2 border-[#434655] pb-2">
+          <div className="relative ml-3 space-y-6 border-l-2 border-outline-variant pb-2">
             {events.length ? (
               events.map((event) => (
                 <div key={`${event.time}-${event.title}`} className="relative pl-6">
                   <span
-                    className={`absolute -left-[9px] top-1 h-4 w-4 rounded-full border-4 border-[#1c1b1d] ${
+                    className={`absolute -left-[9px] top-1 h-4 w-4 rounded-full border-4 border-surface ${
                       event.tone === "warn" ? "bg-[#fbbf24]" : "bg-[#22c55e]"
                     }`}
                   />
-                  <span className="mb-1 block text-xs text-[#c3c6d7]">{event.time}</span>
+                  <span className="mb-1 block text-xs text-on-surface-variant">{event.time}</span>
                   <span className="block text-sm font-medium">{event.title}</span>
-                  <span className="mt-1 block text-sm text-[#c3c6d7]">{event.detail}</span>
+                  <span className="mt-1 block text-sm text-on-surface-variant">{event.detail}</span>
                 </div>
               ))
             ) : (
-              <p className="pl-6 text-sm text-[#c3c6d7]">No events recorded yet.</p>
+              <p className="pl-6 text-sm text-on-surface-variant">No events recorded yet.</p>
             )}
           </div>
         </div>

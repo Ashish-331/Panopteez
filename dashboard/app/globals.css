@@ -24,8 +24,32 @@
   --color-status-warn: #f59e0b;
 }
 
-:root {
+html.dark {
   color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+  --color-background: #f4f4f5;
+  --color-surface: #ffffff;
+  --color-surface-dim: #fafafa;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f4f4f5;
+  --color-surface-container: #ffffff;
+  --color-surface-container-high: #e4e4e7;
+  --color-surface-container-highest: #d4d4d8;
+  --color-on-surface: #18181b;
+  --color-on-surface-variant: #52525b;
+  --color-outline: #a1a1aa;
+  --color-outline-variant: #e4e4e7;
+  --color-primary: #2563eb;
+  --color-primary-container: #dbeafe;
+  --color-on-primary: #ffffff;
+  --color-secondary: #71717a;
+  --color-tertiary: #ea580c;
+  --color-error: #dc2626;
+  --color-status-ok: #16a34a;
+  --color-status-warn: #d97706;
 }
 
 * {
@@ -34,15 +58,15 @@
 
 html {
   min-width: 320px;
-  background: #09090b;
+  background: var(--color-background);
 }
 
 body {
   min-height: 100vh;
   margin: 0;
   overflow-x: hidden;
-  background: #09090b;
-  color: #fafafa;
+  background: var(--color-background);
+  color: var(--color-on-surface);
   font-family: Geist, Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -75,7 +99,7 @@ kbd {
   justify-content: space-between;
   overflow: hidden;
   border-radius: 0.25rem;
-  background: #18181b;
+  background: var(--color-surface);
   padding: 1rem;
 }
 
@@ -86,7 +110,7 @@ kbd {
   line-height: 1rem;
   letter-spacing: 0.075em;
   text-transform: uppercase;
-  color: #a1a1aa;
+  color: var(--color-on-surface-variant);
 }
 
 .metric-value {
@@ -95,14 +119,14 @@ kbd {
   font-size: 28px;
   font-weight: 700;
   line-height: 1;
-  color: #fafafa;
+  color: var(--color-on-surface);
 }
 
 .metric-value span {
   margin-left: 0.125rem;
   font-size: 12px;
   font-weight: 400;
-  color: #a1a1aa;
+  color: var(--color-on-surface-variant);
 }
 
 .operational-summary > div,
@@ -114,7 +138,7 @@ kbd {
 .metric-label.text-error,
 .metric-value.text-error,
 .metric-value.text-error span {
-  color: #ffb4ab;
+  color: var(--color-error);
 }
 
 .metric-track {
@@ -122,7 +146,7 @@ kbd {
   width: 100%;
   overflow: hidden;
   border-radius: 0.125rem;
-  background: #27272a;
+  background: var(--color-surface-container-high);
 }
 
 .metric-track > span {
@@ -132,13 +156,13 @@ kbd {
 }
 
 .chart-grid {
-  stroke: #27272a;
+  stroke: var(--color-outline-variant);
   stroke-dasharray: 2 4;
   stroke-width: 1;
 }
 
 .chart-axis {
-  stroke: #27272a;
+  stroke: var(--color-outline-variant);
   stroke-width: 1;
 }
 
@@ -166,31 +190,7 @@ kbd {
   50% { opacity: 0.45; }
 }
 
-.stitch-page {
-  --sp-bg: #131315;
-  --sp-surface: #1c1b1d;
-  --sp-text: #e5e1e4;
-  --sp-muted: #c3c6d7;
-  --sp-border: rgba(255, 255, 255, 0.05);
-  --sp-hover: rgba(69, 70, 78, 0.2);
-  --sp-chart-bg: #0e0e10;
-}
-
-html.light .stitch-page {
-  --sp-bg: #f4f4f5;
-  --sp-surface: #ffffff;
-  --sp-text: #18181b;
-  --sp-muted: #52525b;
-  --sp-border: rgba(0, 0, 0, 0.08);
-  --sp-hover: rgba(0, 0, 0, 0.05);
-  --sp-chart-bg: #fafafa;
-}
-
-html.light .stitch-page .bg-\[\#45464e\]\/30 {
-  background-color: rgba(37, 99, 235, 0.12);
-}
-
-.stitch-page .alert-strip {
+.alert-strip {
   animation: alert-strip-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
@@ -205,14 +205,26 @@ html.light .stitch-page .bg-\[\#45464e\]\/30 {
 }
 
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: var(--color-background);
 }
 
 ::-webkit-scrollbar-thumb {
   border-radius: 3px;
-  background: #3f3f46;
+  background: var(--color-surface-container-highest);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
+  background: var(--color-outline);
+}
+
+html.light .chart-grid-line {
+  background-image:
+    linear-gradient(var(--color-outline-variant) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-outline-variant) 1px, transparent 1px);
+}
+
+html.dark .chart-grid-line {
+  background-image:
+    linear-gradient(#27272a 1px, transparent 1px),
+    linear-gradient(90deg, #27272a 1px, transparent 1px);
 }

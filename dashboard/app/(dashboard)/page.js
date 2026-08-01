@@ -1,13 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Header from "@/components/Header";
-import Sidebar from "@/components/Sidebar";
+import { useMemo } from "react";
+import { useDashboard, useHostSearch } from "@/components/DashboardShell";
 import SummaryCards from "@/components/SummaryCards";
 import NodeRegistry from "@/components/NodeRegistry";
 import MetricChart from "@/components/MetricChart";
 import EventStream from "@/components/EventStream";
-import { useHosts } from "@/hooks/useHosts";
 import { aggregateHistory, average, maximum, telemetryWindowMinutes } from "@/utils/telemetry";
 
 function filterHosts(hosts, query) {
@@ -70,9 +68,8 @@ function buildEvents(hosts, history) {
 }
 
 export default function Home() {
-  const [query, setQuery] = useState("");
-  const { hosts, history, lastUpdated, latencyMs, isRefreshing, error, refresh } = useHosts();
-  const isLive = Boolean(lastUpdated && !error);
+  const { query } = useHostSearch();
+  const { hosts, history, latencyMs, error } = useDashboard();
   const filteredHosts = useMemo(() => filterHosts(hosts, query), [hosts, query]);
   const cpuSeries = useMemo(() => aggregateHistory(history, "cpu"), [history]);
   const memorySeries = useMemo(() => aggregateHistory(history, "mem"), [history]);
@@ -102,44 +99,37 @@ export default function Home() {
   }
 
   return (
-    <div id="dashboard" className="min-h-screen bg-background text-on-surface">
-      <Sidebar apiOnline={isLive} alertCount={activeAlertCount} />
-      <Header query={query} onQueryChange={setQuery} onRefresh={refresh} isRefreshing={isRefreshing} />
-
-      <main className="min-h-screen min-w-0 pt-12 md:pl-52">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 sm:px-6">
-          <section className="flex flex-col items-start justify-between gap-4 border-b border-outline-variant pb-4 xl:flex-row xl:items-end">
-            <div className="min-w-0">
-              <h1 className="text-[24px] font-semibold leading-none tracking-tight">Global Infrastructure</h1>
-              <p className="mt-1 font-mono text-[13px] text-on-surface-variant">
-                Live telemetry from {hosts.length} reporting agent
-                {hosts.length === 1 ? "" : "s"} · last {telemetryWindowMinutes}m
-              </p>
-            </div>
-            <div className="operational-summary grid w-full max-w-[720px] grid-cols-2 divide-x divide-y divide-outline-variant rounded bg-surface sm:grid-cols-4 sm:divide-y-0">
-              <div className="min-w-0 px-3 py-2 font-mono"><p className="metric-label">Last alert</p><p className="mt-1 truncate text-[12px]">{events[0]?.time || "None"}</p></div>
-              <div className="min-w-0 px-3 py-2 font-mono"><p className="metric-label">API latency</p><p className="mt-1 truncate text-[12px]">{latencyMs === null ? "Awaiting" : `${latencyMs}ms`}</p></div>
-              <div className="min-w-0 px-3 py-2 font-mono"><p className="metric-label">Latest sample</p><p className="mt-1 truncate text-[12px]">{formatClock(latestSample?.timestamp)}</p></div>
-              <div className="min-w-0 px-3 py-2 font-mono"><p className="metric-label">Alert level</p><p className={`mt-1 flex min-w-0 items-center gap-1 truncate text-[12px] font-bold ${activeAlertCount ? "text-error" : "text-status-ok"}`}><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${activeAlertCount ? "bg-error" : "bg-status-ok"}`} />{activeAlertCount ? "Elevated" : "Normal"}</p></div>
-            </div>
-          </section>
-
-          {error && <p className="-mt-3 font-mono text-[10px] text-status-warn">Live API unavailable. Start the Spine service to receive hosts and historical metrics.</p>}
-
-          <SummaryCards hosts={hosts} historyCount={history.length} apiLatency={latencyMs} />
-
-          <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-4">
-            <div className="min-w-0 xl:col-span-3">
-              <NodeRegistry hosts={filteredHosts} onExport={exportRegistry} />
-            </div>
-            <aside className="flex min-w-0 flex-col gap-5 xl:col-span-1">
-              <MetricChart label="CPU" color="blue" series={cpuSeries} maximum={cpuMaximum} average={cpuAverage} formatValue={(value) => `${Math.round(value)}%`} domainMax={100} />
-              <MetricChart label="Memory" color="orange" series={memorySeries} maximum={memoryMaximum} average={memoryAverage} formatValue={formatMemory} domainMax={memoryDomainMax} />
-              <EventStream events={events} />
-            </aside>
-          </div>
+    <div id="dashboard" className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 sm:px-6">
+      <section className="flex flex-col items-start justify-between gap-4 border-b border-outline-variant pb-4 xl:flex-row xl:items-end">
+        <div className="min-w-0">
+          <h1 className="text-[24px] font-semibold leading-none tracking-tight">Global Infrastructure</h1>
+          <p className="mt-1 font-mono text-[13px] text-on-surface-variant">
+            Live telemetry from {hosts.length} reporting agent
+            {hosts.length === 1 ? "" : "s"} · last {telemetryWindowMinutes}m
+          </p>
         </div>
-      </main>
+        <div className="operational-summary grid w-full max-w-[720px] grid-cols-2 divide-x divide-y divide-outline-variant rounded bg-surface sm:grid-cols-4 sm:divide-y-0">
+          <div className="min-w-0 px-3 py-2 font-mono"><p className="metric-label">Last alert</p><p className="mt-1 truncate text-[12px]">{events[0]?.time || "None"}</p></div>
+          <div className="min-w-0 px-3 py-2 font-mono"><p className="metric-label">API latency</p><p className="mt-1 truncate text-[12px]">{latencyMs === null ? "Awaiting" : `${latencyMs}ms`}</p></div>
+          <div className="min-w-0 px-3 py-2 font-mono"><p className="metric-label">Latest sample</p><p className="mt-1 truncate text-[12px]">{formatClock(latestSample?.timestamp)}</p></div>
+          <div className="min-w-0 px-3 py-2 font-mono"><p className="metric-label">Alert level</p><p className={`mt-1 flex min-w-0 items-center gap-1 truncate text-[12px] font-bold ${activeAlertCount ? "text-error" : "text-status-ok"}`}><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${activeAlertCount ? "bg-error" : "bg-status-ok"}`} />{activeAlertCount ? "Elevated" : "Normal"}</p></div>
+        </div>
+      </section>
+
+      {error && <p className="-mt-3 font-mono text-[10px] text-status-warn">Live API unavailable. Start the Spine service to receive hosts and historical metrics.</p>}
+
+      <SummaryCards hosts={hosts} historyCount={history.length} apiLatency={latencyMs} />
+
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-4">
+        <div className="min-w-0 xl:col-span-3">
+          <NodeRegistry hosts={filteredHosts} onExport={exportRegistry} />
+        </div>
+        <aside className="flex min-w-0 flex-col gap-5 xl:col-span-1">
+          <MetricChart label="CPU" color="blue" series={cpuSeries} maximum={cpuMaximum} average={cpuAverage} formatValue={(value) => `${Math.round(value)}%`} domainMax={100} />
+          <MetricChart label="Memory" color="orange" series={memorySeries} maximum={memoryMaximum} average={memoryAverage} formatValue={formatMemory} domainMax={memoryDomainMax} />
+          <EventStream events={events} />
+        </aside>
+      </div>
     </div>
   );
 }

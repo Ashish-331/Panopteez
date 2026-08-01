@@ -144,6 +144,43 @@ const icons = {
     </>
   ),
   expand_more: <path d="m6 9 6 6 6-6" />,
+  save: (
+    <>
+      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+      <path d="M17 21v-8H7v8M7 3v5h8" />
+    </>
+  ),
+  share: (
+    <>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.6 13.5 6.8 3.9M15.4 6.6 8.6 10.5" />
+    </>
+  ),
+  file_download: (
+    <>
+      <path d="M12 3v12M7 10l5 5 5-5" />
+      <path d="M5 21h14" />
+    </>
+  ),
+  add: (
+    <>
+      <path d="M12 5v14M5 12h14" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 10v6M12 7h.01" />
+    </>
+  ),
+  psychology: (
+    <>
+      <path d="M12 3a7 7 0 0 0-4 12.7V19a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-3.3A7 7 0 0 0 12 3Z" />
+      <path d="M9 17h6" />
+    </>
+  ),
   arrow_drop_down: <path d="m6 9 6 6 6-6" />,
   account_circle: (
     <>

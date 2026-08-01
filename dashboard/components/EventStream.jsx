@@ -9,9 +9,9 @@ const eventStyle = {
 
 export default function EventStream({ events }) {
   return (
-    <section id="telemetry-stream" className="min-h-[320px] rounded bg-surface">
+    <section id="activity" className="min-h-[320px] rounded bg-surface">
       <div className="flex items-center justify-between border-b border-outline-variant px-4 py-3">
-        <h2 className="font-mono text-[12px] font-bold uppercase tracking-wide">Event stream</h2>
+        <h2 className="font-mono text-[12px] font-bold uppercase tracking-wide">Activity stream</h2>
         <button
           type="button"
           aria-label="Filter event stream"
