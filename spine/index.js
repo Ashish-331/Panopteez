@@ -1,6 +1,15 @@
 const express = require("express");
+const { PrismaClient } = require("@prisma/client");
+const { PrismaPg } = require("@prisma/adapter-pg");
+
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+const prisma = new PrismaClient({ adapter });
+prisma.$connect()
+  .then(() => console.log("Connected to Postgres"))
+  .catch((err) => console.error("Failed to connect to Postgres:", err));
 const cors = require('cors');
 const app = express();
+
 
 app.use(cors({
     origin: "http://localhost:3001"
@@ -18,48 +27,42 @@ const metrics = [];
 const hosts = {};
 
 // Receive metrics from agents
-app.post("/metrics", (req, res) => {
+app.post("/metrics", async (req, res) => {
     if (req.headers["x-agent-key"] !== VALID_KEY) {
         return res.sendStatus(401);
     }
 
     const { host, cpu, mem } = req.body;
 
-    // Validate request
     if (!host || cpu === undefined || mem === undefined) {
         return res.status(400).json({
             error: "host, cpu and mem are required",
         });
     }
 
-    const now = Date.now();
+    try {
+        const hostRecord = await prisma.host.upsert({
+            where: { hostname: host },
+            update: { lastSeen: new Date() },
+            create: { hostname: host },
+        });
 
-    const metric = {
-        host,
-        cpu,
-        mem,
-        timestamp: now,
-    };
+        await prisma.metric.createMany({
+            data: [
+                { hostId: hostRecord.id, metricType: "cpu", value: cpu },
+                { hostId: hostRecord.id, metricType: "mem", value: mem },
+            ],
+        });
 
-    // Store complete history (capped to prevent unbounded memory growth)
-    metrics.push(metric);
-    if (metrics.length > METRICS_CAP) {
-        metrics.splice(0, metrics.length - METRICS_CAP);
+        console.log(
+            `[${new Date().toLocaleTimeString()}] ${host} | CPU: ${cpu}% | MEM: ${mem} MB`
+        );
+
+        res.sendStatus(200);
+    } catch (err) {
+        console.error("Failed to store metric:", err);
+        res.sendStatus(500);
     }
-
-    // Update latest state of this host
-    hosts[host] = {
-        host,
-        cpu,
-        mem,
-        lastSeen: now,
-    };
-
-    console.log(
-        `[${new Date(now).toLocaleTimeString()}] ${host} | CPU: ${cpu}% | MEM: ${mem} MB`
-    );
-
-    res.sendStatus(200);
 });
 
 // Latest metric of every host

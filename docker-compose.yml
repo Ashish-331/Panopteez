@@ -3,6 +3,11 @@ services:
     build: ./spine
     ports:
       - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/panopteez
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   brain1:
     build: ./brain
@@ -24,3 +29,22 @@ services:
       - COLLECTOR_URL=http://spine:3000/metrics
       - AGENT_KEY=dev-secret-key
       - AGENT_NAME=brain3
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=panopteez
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
