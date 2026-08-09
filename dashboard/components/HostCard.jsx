@@ -1,5 +1,9 @@
+"use client";
+
+import { motion } from "motion/react";
 import Icon from "./Icon";
 import { formatRelativeTime, formatMemory } from "@/utils/time";
+import { springSoft, tapScale } from "@/lib/motion";
 
 export default function HostCard({ host }) {
   const isUp = host.status === "UP";
@@ -7,7 +11,14 @@ export default function HostCard({ host }) {
   const memPercent = Math.min(Math.max(host.memPercent ?? 0, 0), 100);
 
   return (
-    <article className="group overflow-hidden rounded-xl bg-surface-container card-border transition-all duration-300 hover:bg-surface-container-high">
+    <motion.article
+      className="group overflow-hidden rounded-xl bg-surface-container card-border"
+      whileHover={{ y: -4, transition: { duration: 0.22 } }}
+      whileTap={tapScale}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={springSoft}
+    >
       <div className="p-md">
         <div className="mb-lg flex items-start justify-between">
           <div>
@@ -45,9 +56,11 @@ export default function HostCard({ host }) {
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-dim">
-              <div
-                className="h-full bg-primary transition-all duration-1000"
-                style={{ width: `${cpuPercent}%` }}
+              <motion.div
+                className="h-full bg-primary"
+                initial={{ width: 0 }}
+                animate={{ width: `${cpuPercent}%` }}
+                transition={{ ...springSoft, delay: 0.15 }}
               />
             </div>
           </div>
@@ -60,9 +73,11 @@ export default function HostCard({ host }) {
               </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-dim">
-              <div
-                className="h-full bg-tertiary transition-all duration-1000"
-                style={{ width: `${memPercent}%` }}
+              <motion.div
+                className="h-full bg-tertiary"
+                initial={{ width: 0 }}
+                animate={{ width: `${memPercent}%` }}
+                transition={{ ...springSoft, delay: 0.22 }}
               />
             </div>
           </div>
@@ -80,6 +95,6 @@ export default function HostCard({ host }) {
           Last seen: {formatRelativeTime(host.lastSeen)}
         </span>
       </div>
-    </article>
+    </motion.article>
   );
 }

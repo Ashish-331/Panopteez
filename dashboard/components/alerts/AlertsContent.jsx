@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import Icon from "../Icon";
+import { springSoft } from "@/lib/motion";
 import {
   buildIncidents,
   buildMetricChart,
@@ -91,7 +93,13 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
   const emptySlots = Math.max(0, TIMELINE_SLOTS - timeline.length);
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-outline-variant bg-surface">
+    <motion.div
+      layout
+      className="relative overflow-hidden rounded-lg border border-outline-variant bg-surface"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={springSoft}
+    >
       <SeverityStrip tone={incident.severity} />
       <button
         type="button"
@@ -117,8 +125,16 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
         </div>
       </button>
 
+      <AnimatePresence initial={false}>
       {expanded && (
-        <div className="border-t border-outline-variant bg-background">
+        <motion.div
+          key="details"
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ ...springSoft, opacity: { duration: 0.2 } }}
+          className="overflow-hidden border-t border-outline-variant bg-background"
+        >
           <div className="grid grid-cols-1 gap-8 p-6 pl-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
               <p className="max-w-3xl text-sm leading-relaxed">{incident.description}</p>
@@ -207,9 +223,10 @@ function IncidentCard({ incident, history, expanded, onToggle }) {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
-    </div>
+      </AnimatePresence>
+    </motion.div>
   );
 }
 
@@ -224,11 +241,19 @@ export default function AlertsContent({ hosts, history, lastUpdated }) {
 
   return (
     <div className="mx-auto max-w-[1440px] p-4 md:p-8">
-      <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <motion.div
+        className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={springSoft}
+      >
         <h2 className="text-[24px] font-semibold tracking-tight md:text-[30px]">Alerts</h2>
-      </div>
+      </motion.div>
 
-      <div
+      <motion.div
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ ...springSoft, delay: 0.05 }}
         className={`mb-8 flex flex-col justify-between gap-4 rounded-lg border px-8 py-6 sm:flex-row sm:items-center ${
           status.tone === "error"
             ? "border-[#ffb4ab]/20 bg-[#ffb4ab]/10"
@@ -252,7 +277,7 @@ export default function AlertsContent({ hosts, history, lastUpdated }) {
           <span className="text-[11px] uppercase tracking-wider text-on-surface-variant">Last sync</span>
           <p className="mt-1 font-mono text-base">{lastUpdated ? formatRelativeTime(lastUpdated) : "—"}</p>
         </div>
-      </div>
+      </motion.div>
 
       <div className="sticky top-0 z-30 mb-4 flex flex-col gap-4 border-b border-outline-variant bg-background/80 py-4 backdrop-blur-md md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-3">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
 import Icon from "../Icon";
 import {
   AGGREGATIONS,
@@ -19,6 +20,7 @@ import {
   sparklinePath,
 } from "@/utils/metrics";
 import { formatRelativeTime } from "@/utils/time";
+import { springSoft, tapScale } from "@/lib/motion";
 import { hostHistory } from "@/utils/host";
 
 function QueryPill({ label, value, onClick }) {
@@ -72,7 +74,12 @@ function HeroChart({ chart, metric, samples, crosshair, onMouseMove, onMouseLeav
   const timeLabels = buildTimeLabels(samples);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface">
+    <motion.div
+      className="overflow-hidden rounded-xl border border-outline-variant bg-surface"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={springSoft}
+    >
       <div className="flex items-center justify-between border-b border-outline-variant px-4 py-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-on-surface-variant">
@@ -142,7 +149,7 @@ function HeroChart({ chart, metric, samples, crosshair, onMouseMove, onMouseLeav
             )}
 
             <path d={chart.areaPath} fill={`url(#${metric.gradientId})`} />
-            <path
+            <motion.path
               d={chart.linePath}
               fill="none"
               stroke={metric.color}
@@ -150,6 +157,9 @@ function HeroChart({ chart, metric, samples, crosshair, onMouseMove, onMouseLeav
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
+              initial={{ pathLength: 0, opacity: 0.6 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
             />
 
             {crosshair && (
@@ -208,7 +218,7 @@ function HeroChart({ chart, metric, samples, crosshair, onMouseMove, onMouseLeav
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -449,40 +459,48 @@ export default function MetricsContent({
             </div>
 
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <div className="rounded-xl border border-outline-variant bg-surface p-2">
-                <div className="mb-1 text-[10px] font-bold uppercase text-on-surface-variant">Current</div>
-                <div className="text-2xl font-bold text-on-surface">
-                  {stats.current !== null ? metric.format(stats.current) : "—"}
-                </div>
-              </div>
-              <div className="rounded-xl border border-outline-variant bg-surface p-2">
-                <div className="mb-1 text-[10px] font-bold uppercase text-on-surface-variant">Trend</div>
-                <div className={`text-2xl font-bold ${stats.trend >= 0 ? "text-emerald-500" : "text-red-500"}`}>
-                  {stats.trend !== null ? `${stats.trend >= 0 ? "+" : ""}${stats.trend.toFixed(1)}% ${stats.trend >= 0 ? "↑" : "↓"}` : "—"}
-                </div>
-              </div>
-              <div className="rounded-xl border border-outline-variant bg-surface p-2">
-                <div className="mb-1 text-[10px] font-bold uppercase text-on-surface-variant">Baseline Δ</div>
-                <div className={`text-2xl font-bold ${Math.abs(stats.baselineDelta ?? 0) > 20 ? "text-red-500" : "text-on-surface"}`}>
-                  {stats.baselineDelta !== null ? `${stats.baselineDelta >= 0 ? "+" : ""}${stats.baselineDelta.toFixed(1)}%` : "—"}
-                </div>
-              </div>
-              <div className="rounded-xl border border-outline-variant bg-surface p-2">
-                <div className="mb-1 text-[10px] font-bold uppercase text-on-surface-variant">P95</div>
-                <div className="text-2xl font-bold text-on-surface">
-                  {stats.p95 !== null ? metric.format(stats.p95) : "—"}
-                </div>
-              </div>
+              {[
+                { label: "Current", value: stats.current !== null ? metric.format(stats.current) : "—", tone: "default" },
+                { label: "Trend", value: stats.trend !== null ? `${stats.trend >= 0 ? "+" : ""}${stats.trend.toFixed(1)}% ${stats.trend >= 0 ? "↑" : "↓"}` : "—", tone: stats.trend >= 0 ? "up" : "down" },
+                { label: "Baseline Δ", value: stats.baselineDelta !== null ? `${stats.baselineDelta >= 0 ? "+" : ""}${stats.baselineDelta.toFixed(1)}%` : "—", tone: Math.abs(stats.baselineDelta ?? 0) > 20 ? "warn" : "default" },
+                { label: "P95", value: stats.p95 !== null ? metric.format(stats.p95) : "—", tone: "default" },
+              ].map((stat, index) => (
+                <motion.div
+                  key={stat.label}
+                  className="rounded-xl border border-outline-variant bg-surface p-2"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...springSoft, delay: index * 0.05 }}
+                  whileHover={{ y: -2 }}
+                >
+                  <div className="mb-1 text-[10px] font-bold uppercase text-on-surface-variant">{stat.label}</div>
+                  <div
+                    className={`text-2xl font-bold ${
+                      stat.tone === "up"
+                        ? "text-emerald-500"
+                        : stat.tone === "down"
+                          ? "text-red-500"
+                          : stat.tone === "warn"
+                            ? "text-red-500"
+                            : "text-on-surface"
+                    }`}
+                  >
+                    {stat.value}
+                  </div>
+                </motion.div>
+              ))}
             </div>
 
             <div className="space-y-2">
               <h3 className="text-sm font-bold uppercase tracking-wider text-on-surface-variant">Related Metrics</h3>
               <div className="flex gap-2 overflow-x-auto pb-4">
                 {relatedMetrics.map((card) => (
-                  <button
+                  <motion.button
                     key={card.id}
                     type="button"
                     onClick={() => handleMetricChange(card.metricId)}
+                    whileHover={{ y: -3, scale: 1.01 }}
+                    whileTap={tapScale}
                     className={`min-w-[200px] cursor-pointer rounded-xl border p-4 transition-colors ${
                       card.metricId === metricId
                         ? "border-primary bg-primary/5"
@@ -496,7 +514,7 @@ export default function MetricsContent({
                         <path d={sparklinePath(card.sparkline, 100, 20, card.metricId)} fill="none" stroke="currentColor" strokeWidth="1" />
                       </svg>
                     </div>
-                  </button>
+                  </motion.button>
                 ))}
               </div>
             </div>

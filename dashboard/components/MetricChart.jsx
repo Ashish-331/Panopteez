@@ -1,3 +1,8 @@
+"use client";
+
+import { motion } from "motion/react";
+import { fadeUp, springSoft } from "@/lib/motion";
+
 function linePath(points, domainMax) {
   return points
     .map((point, index) => {
@@ -28,7 +33,15 @@ export default function MetricChart({
   const chartMidLabel = formatValue(domainMax / 2);
 
   return (
-    <section className="chart-card rounded bg-surface">
+    <motion.section
+      className="chart-card rounded bg-surface"
+      variants={fadeUp}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: "-20px" }}
+      transition={springSoft}
+      whileHover={{ y: -2 }}
+    >
       <div className="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-3">
         <h3 className="flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-on-surface">
           <span
@@ -71,16 +84,26 @@ export default function MetricChart({
             <line className="chart-grid" x1="0" x2="400" y1="50" y2="50" />
             {isCpu && <line className="chart-threshold" x1="0" x2="400" y1="20" y2="20" />}
             {hasTelemetry && (
-              <path d={areaPath} fill={`url(#${gradientId})`} className="chart-area" />
+              <motion.path
+                d={areaPath}
+                fill={`url(#${gradientId})`}
+                className="chart-area"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.6, delay: 0.15 }}
+              />
             )}
             {hasTelemetry && (
-              <path
+              <motion.path
                 d={path}
                 fill="none"
                 stroke={stroke}
                 strokeWidth="1.5"
                 vectorEffect="non-scaling-stroke"
                 className="chart-line"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
               />
             )}
           </svg>
@@ -91,6 +114,6 @@ export default function MetricChart({
           </p>
         )}
       </div>
-    </section>
+    </motion.section>
   );
 }

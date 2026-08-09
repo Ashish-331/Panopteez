@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
+import Reveal from "../motion/Reveal";
 import Icon from "../Icon";
+import { springSoft } from "@/lib/motion";
 import { HISTORY_LIMIT, POLL_INTERVAL_MS } from "@/lib/telemetry";
 import {
   NAV_GROUPS,
@@ -29,6 +32,7 @@ function NavLink({ href, label, active }) {
 
 function TelemetryCard({ icon, title, sampling, aggregation, retention, live }) {
   return (
+    <Reveal>
     <div className="rounded-xl border border-outline-variant/10 bg-surface-container-lowest p-6">
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -61,6 +65,7 @@ function TelemetryCard({ icon, title, sampling, aggregation, retention, live }) 
         </div>
       </div>
     </div>
+    </Reveal>
   );
 }
 
@@ -135,6 +140,7 @@ export default function SettingsContent({
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pb-24 pt-8 md:px-8">
+      <Reveal>
       <div className="mb-8 flex flex-col gap-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
@@ -201,6 +207,7 @@ export default function SettingsContent({
           </div>
         </div>
       </div>
+      </Reveal>
 
       <div className="grid grid-cols-12 gap-8 lg:gap-12">
         <nav className="col-span-12 flex h-fit flex-col gap-6 lg:sticky lg:top-24 lg:col-span-3">
@@ -232,6 +239,7 @@ export default function SettingsContent({
             data-settings-section
             className="scroll-mt-24 opacity-80 transition-opacity hover:opacity-100"
           >
+            <Reveal>
             <h2 className="mb-8 text-lg font-medium text-on-surface">Workspace Identity</h2>
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
               <div className="space-y-6">
@@ -254,9 +262,11 @@ export default function SettingsContent({
                 </div>
               </div>
             </div>
+            </Reveal>
           </section>
 
           <section id="telemetry" data-settings-section className="scroll-mt-24">
+            <Reveal>
             <div className="mb-6 flex flex-col justify-between gap-4 border-b border-primary/20 pb-2 md:flex-row md:items-end">
               <div>
                 <h2 className="text-lg font-medium text-on-surface">Telemetry Precision</h2>
@@ -286,9 +296,11 @@ export default function SettingsContent({
                 live={telemetryHealthy}
               />
             </div>
+            </Reveal>
           </section>
 
           <section id="agents" data-settings-section className="scroll-mt-24">
+            <Reveal>
             <h2 className="mb-6 border-b border-outline-variant/20 pb-2 text-sm font-bold uppercase tracking-widest text-outline">
               Fleet Management
             </h2>
@@ -336,18 +348,22 @@ export default function SettingsContent({
                   </div>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all"
-                    style={{
+                  <motion.div
+                    className="h-full rounded-full bg-primary"
+                    initial={{ width: 0 }}
+                    animate={{
                       width: fleet.total ? `${(fleet.connected / fleet.total) * 100}%` : "0%",
                     }}
+                    transition={{ ...springSoft, delay: 0.2 }}
                   />
                 </div>
               </div>
             </div>
+            </Reveal>
           </section>
 
           <section id="integrations" data-settings-section className="scroll-mt-24">
+            <Reveal>
             <h2 className="mb-6 border-b border-outline-variant/20 pb-2 text-sm font-bold uppercase tracking-widest text-outline">
               Integrations
             </h2>
@@ -389,9 +405,11 @@ export default function SettingsContent({
                 </tbody>
               </table>
             </div>
+            </Reveal>
           </section>
 
           <section id="advanced" data-settings-section className="scroll-mt-24">
+            <Reveal>
             <details className="group overflow-hidden rounded-lg border border-error/20 bg-error/5">
               <summary className="flex cursor-pointer list-none items-center justify-between p-4 transition-colors hover:bg-error/10">
                 <div className="flex items-center gap-3">
@@ -422,9 +440,11 @@ export default function SettingsContent({
                 </div>
               </div>
             </details>
+            </Reveal>
           </section>
 
           <section id="audit" data-settings-section className="scroll-mt-24">
+            <Reveal>
             <h2 className="mb-4 text-[10px] font-bold uppercase tracking-widest text-outline">
               Recent Changes
             </h2>
@@ -452,6 +472,7 @@ export default function SettingsContent({
                 </p>
               )}
             </div>
+            </Reveal>
           </section>
         </div>
       </div>

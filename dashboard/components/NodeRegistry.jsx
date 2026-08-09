@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import Icon from "./Icon";
 import { formatRelativeTime } from "@/utils/time";
+import { fadeUp, springSoft } from "@/lib/motion";
 
 function percent(value) {
   return Math.min(Math.max(Number(value) || 0, 0), 100);
@@ -19,9 +21,11 @@ function UsageBar({ label, value, unavailable, tone = "primary" }) {
       <span className="w-3 text-[10px] text-on-surface-variant">{label}</span>
       <span className="h-1 flex-1 overflow-hidden bg-surface-container-highest">
         {!unavailable && (
-          <span
-            className={`block h-full transition-[width] duration-150 ease-out ${color}`}
-            style={{ width: `${width}%` }}
+          <motion.span
+            className={`block h-full ${color}`}
+            initial={{ width: 0 }}
+            animate={{ width: `${width}%` }}
+            transition={springSoft}
           />
         )}
       </span>
@@ -41,7 +45,15 @@ export default function NodeRegistry({ hosts, onExport }) {
   );
 
   return (
-    <section id="host-infrastructure" className="overflow-hidden rounded bg-surface">
+    <motion.section
+      id="host-infrastructure"
+      className="overflow-hidden rounded bg-surface"
+      variants={fadeUp}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true }}
+      transition={springSoft}
+    >
       <div className="flex flex-col gap-3 border-b border-outline-variant bg-surface-container-low px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <h2 className="truncate text-[13px] font-semibold">Hosts</h2>
@@ -84,13 +96,19 @@ export default function NodeRegistry({ hosts, onExport }) {
             </tr>
           </thead>
           <tbody>
-            {visibleHosts.map((host) => {
+            <AnimatePresence initial={false}>
+              {visibleHosts.map((host, index) => {
               const isUp = host.status === "UP";
               const unavailable = !isUp;
 
               return (
-                <tr
+                <motion.tr
                   key={host.host}
+                  layout
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ ...springSoft, delay: Math.min(index * 0.03, 0.24) }}
                   className={`group border-b border-outline-variant/50 transition-colors hover:bg-surface-container-high/50 ${unavailable ? "bg-error/5 hover:bg-error/10" : ""}`}
                 >
                   <td className="px-4 py-3 text-center">
@@ -137,9 +155,10 @@ export default function NodeRegistry({ hosts, onExport }) {
                   >
                     {host.ip || "—"}
                   </td>
-                </tr>
+                </motion.tr>
               );
             })}
+            </AnimatePresence>
           </tbody>
         </table>
       </div>
@@ -149,6 +168,6 @@ export default function NodeRegistry({ hosts, onExport }) {
           No hosts match this filter.
         </p>
       )}
-    </section>
+    </motion.section>
   );
 }

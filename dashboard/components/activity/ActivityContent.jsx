@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import Icon from "../Icon";
+import { springSoft } from "@/lib/motion";
 import {
   FILTER_OPTIONS,
   buildOperations,
@@ -35,7 +37,14 @@ function OperationCard({ operation, expanded, onToggle }) {
         : "bg-surface-container-highest text-on-surface-variant";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low shadow-sm transition-all">
+    <motion.div
+      layout
+      className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low shadow-sm"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={springSoft}
+      whileHover={{ y: -2 }}
+    >
       <button
         type="button"
         onClick={onToggle}
@@ -74,7 +83,16 @@ function OperationCard({ operation, expanded, onToggle }) {
         </div>
       </button>
 
+      <AnimatePresence initial={false}>
       {expanded && (
+        <motion.div
+          key="expanded"
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={springSoft}
+          className="overflow-hidden"
+        >
         <div className="grid grid-cols-1 gap-8 bg-surface-container-lowest p-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7 lg:border-r lg:border-outline-variant lg:pr-8">
             <h5 className="text-xs font-medium uppercase tracking-widest text-on-surface-variant">Operational Steps</h5>
@@ -180,8 +198,10 @@ function OperationCard({ operation, expanded, onToggle }) {
             </Link>
           </div>
         </div>
+        </motion.div>
       )}
-    </div>
+      </AnimatePresence>
+    </motion.div>
   );
 }
 
@@ -265,7 +285,12 @@ export default function ActivityContent({ hosts, history, lastUpdated }) {
 
       <div className="mx-auto max-w-6xl px-4 pt-8 md:px-8">
         <header className="mb-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <motion.div
+            className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={springSoft}
+          >
             <div>
               <h2 className="mb-1 text-[24px] font-semibold tracking-tight md:text-[30px]">
                 Infrastructure Operations Journal
@@ -274,7 +299,7 @@ export default function ActivityContent({ hosts, history, lastUpdated }) {
                 Intelligently grouped operational history and root-cause analysis.
               </p>
             </div>
-          </div>
+          </motion.div>
 
           <div className="mt-8 flex flex-wrap items-center gap-3 overflow-x-auto pb-2">
             <span className="mr-2 text-xs text-on-surface-variant">Filter by:</span>

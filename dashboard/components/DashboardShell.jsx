@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import PageTransition from "./motion/PageTransition";
 import { useHosts } from "@/hooks/useHosts";
 
 const DashboardContext = createContext(null);
@@ -48,7 +49,9 @@ export default function DashboardShell({ children }) {
             onRefresh={refresh}
             isRefreshing={isRefreshing}
           />
-          <main className="min-h-screen min-w-0 pt-12 md:pl-52">{children}</main>
+          <main className="min-h-screen min-w-0 pt-12 md:pl-52">
+            <PageTransition>{children}</PageTransition>
+          </main>
         </div>
       </SearchContext.Provider>
     </DashboardContext.Provider>
